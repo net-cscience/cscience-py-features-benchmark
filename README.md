@@ -8,7 +8,16 @@ Run the public [CScience feature connectors](https://github.com/net-cscience/csc
 
 1. Follow [Install](#install) for prerequisites. Run `uv sync --locked --extra yoloe --extra notebook` at the repository root. In PyCharm select `.venv\Scripts\python.exe` on Windows or `.venv/bin/python` on Linux.
 2. Put the caches under `runs/spot_benchmark/templates/`. The default collection uses `mvk.npz` and `mvk-text.npz`. If you have a private bundle containing `spot_benchmark/`, extract it into `runs/` once. Existing installations can keep their input folders.
-3. In PyCharm, run the script without arguments for a smoke test on up to two distinct videos. Use the run configuration's **Parameters** field for options such as `--videos "D:\Datasets\mvk\videos" --mode full`.
+3. In PyCharm, edit the defaults at the top of [examples/run_dataset.py](examples/run_dataset.py), leave **Parameters** empty and press **Run**. Start with `MODE = "smoke"` for up to two videos. For example, set your local defaults as follows.
+
+```python
+VIDEOS = Path(r"D:\Datasets\mvk\videos")
+DATASET = "mvk"
+MODE = "smoke"
+DEVICE = "auto"
+```
+
+Change `MODE` to `"full"` for the whole collection. Leave `FRAMES_PER_VIDEO = None` to use the selected dataset's default, or set a fixed count. Arguments in **Parameters** override the corresponding Python values for one run. For example, use `--mode full --batch-size 4`. Editing the script leaves the installed `cscience-bench dataset` defaults unchanged.
 
 From a terminal at the repository root, use the following commands to inspect the defaults, run a smoke test, then sample every matching video.
 

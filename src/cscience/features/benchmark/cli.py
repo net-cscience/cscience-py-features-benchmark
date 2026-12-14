@@ -17,7 +17,13 @@ def positive_int(value: str) -> int:
     return number
 
 
-def add_dataset_arguments(parser: argparse.ArgumentParser, project: Path):
+def add_dataset_arguments(
+    parser: argparse.ArgumentParser,
+    project: Path,
+    *,
+    frames_per_video: int | None = None,
+    video_patterns: tuple[str, ...] = ("*.mp4",),
+):
     """Share options between the installed command and the PyCharm launcher."""
     parser.formatter_class = argparse.ArgumentDefaultsHelpFormatter
     parser.add_argument(
@@ -50,9 +56,13 @@ def add_dataset_arguments(parser: argparse.ArgumentParser, project: Path):
         "--per-video",
         dest="frames",
         type=positive_int,
-        default=argparse.SUPPRESS,
-        help="Frames per video (default: 8 for lhe, 6 otherwise)",
+        default=argparse.SUPPRESS if frames_per_video is None else frames_per_video,
+        help="Frames per video (default: 8 for lhe, 6 otherwise)"
+        if frames_per_video is None
+        else "Frames per video",
     )
+    # argparse's extend action would append explicit globs to a nonempty default.
+    parser.set_defaults(default_patterns=video_patterns)
     parser.add_argument(
         "--video-patterns",
         "--glob",
@@ -61,7 +71,7 @@ def add_dataset_arguments(parser: argparse.ArgumentParser, project: Path):
         nargs="+",
         metavar="GLOB",
         default=argparse.SUPPRESS,
-        help="One or more quoted recursive globs (default: '*.mp4')",
+        help=f"One or more quoted recursive globs (default: {' '.join(video_patterns)})",
     )
     parser.add_argument(
         "--videos-per-group", dest="group_size", type=positive_int, default=50, help="Videos per checkpoint"
@@ -78,10 +88,10 @@ def add_dataset_arguments(parser: argparse.ArgumentParser, project: Path):
     )
 
 
-def run_dataset(parser: argparse.ArgumentParser, **options):
+def run_dataset(parser: argparse.ArgumentParser, *, default_patterns: tuple[str, ...], **options):
     """Resolve defaults that depend on the selected collection after parsing."""
     options.setdefault("frames", 8 if options["dataset"] == "lhe" else 6)
-    options["patterns"] = tuple(options.get("patterns", ("*.mp4",)))
+    options["patterns"] = tuple(options.get("patterns", default_patterns))
     try:
         dataset.benchmark(**options)
     except (OSError, ValueError, KeyError, RuntimeError) as error:
