@@ -2,6 +2,18 @@
 
 Run the public [CScience feature connectors](https://github.com/net-cscience/cscience-py-features-core) directly in Python. Select media once, run each configuration in a fresh process, then compare timings or replay spatial queries from the saved predictions. The benchmark runs independently of SPOT, .NET and the database.
 
+## Visual walkthrough
+
+Open [Search by placing objects](notebooks/01_yoloe_canvas.ipynb) for a rendered example. To move and stretch the pins, run this command from the repository root with Python 3.13 and select **Run All** in JupyterLab.
+
+```sh
+uv run --locked --extra notebook jupyter lab notebooks/01_yoloe_canvas.ipynb
+```
+
+The included example uses six schematic frames and needs no model or GPU. In step 4, move the second pin, compare center and overlap scoring, then raise the confidence threshold. The editor updates the top three matches without rerunning inference.
+
+To replay your own YOLOE runs, set `RESULTS` and `DATASET` in the input cell. The final section shows the expected layout. Set `VIDEOS` to the original media root for frame previews, or leave it unset for box diagrams. Keep copies containing private outputs outside the repository.
+
 ## Install
 
 Use Python 3.13 and Git. Put FFmpeg and ffprobe on PATH for video or audio. OCR also needs the Tesseract executable. Model weights may download on first use.

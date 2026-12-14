@@ -60,21 +60,29 @@ def score(pins, result, rule, confidence=0.0):
     return mean(best) if all(best) else 0.0
 
 
+def ordered(query, frames, rule="center", confidence=0.05):
+    """Keep complete matches, breaking score ties by sample ID."""
+    validate(query)
+    scores = {key: score(query["pins"], result, rule, confidence) for key, result in frames.items()}
+    return sorted(
+        ((key, value) for key, value in scores.items() if value > 0), key=lambda pair: (-pair[1], pair[0])
+    )
+
+
 def evaluate(query, results, rule, confidence):
     target = query["target"]
     if target not in results:
         raise ValueError(f"Unknown target ID {target}")
-    scores = {key: score(query["pins"], result, rule, confidence) for key, result in results.items()}
-    ordered = sorted((key for key in results if scores[key] > 0), key=lambda key: (-scores[key], key))
-    rank = ordered.index(target) + 1 if target in ordered else None
+    matches = ordered(query, results, rule, confidence)
+    rank = next((i for i, (key, _) in enumerate(matches, 1) if key == target), None)
     return {
         "query": query["name"],
         "target": target,
         "rank": rank,
-        "score": scores[target],
-        "candidates": len(ordered),
-        "best_id": ordered[0] if ordered else None,
-        "best_score": scores[ordered[0]] if ordered else 0.0,
+        "score": matches[rank - 1][1] if rank else 0.0,
+        "candidates": len(matches),
+        "best_id": matches[0][0] if matches else None,
+        "best_score": matches[0][1] if matches else 0.0,
     }
 
 
