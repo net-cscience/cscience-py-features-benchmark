@@ -2,6 +2,21 @@
 
 Run the public [CScience feature connectors](https://github.com/net-cscience/cscience-py-features-core) directly in Python. Select media once, run each configuration in a fresh process, then compare timings or replay spatial queries from the saved predictions. The benchmark runs independently of SPOT, .NET and the database.
 
+## Run a YOLOE collection in PyCharm
+
+Open [examples/run_dataset.py](examples/run_dataset.py) in your checkout. The launcher compares two prompt caches on the same video frames. The video directory, caches, query references and results stay local.
+
+1. Follow [Install](#install) for prerequisites. Run `uv sync --locked --extra yoloe --extra notebook` at the repository root. In PyCharm select `.venv\Scripts\python.exe` on Windows or `.venv/bin/python` on Linux.
+2. Put the two YOLOE caches under `runs/spot_benchmark/templates/`. For the default collection these are `mvk.npz` (baseline) and `mvk-text.npz` (candidate). If you have a private bundle containing `spot_benchmark/`, extract it into `runs/` once. Existing installations can keep their input folders.
+3. Set the PyCharm run configuration's `SPOT_VIDEOS` environment variable to your video folder, or edit `VIDEOS` in the launcher. It defaults to the checkout's `data/` directory. Choose `DATASET` to match the cache names. Weights are loaded from the local workspace or the absolute `MODEL` path. The default model can download on first use.
+4. Run the script with `MODE = "smoke"` for up to two distinct videos. Check the device and query count. Switch to `MODE = "full"` to sample all matching videos recursively. The defaults are six frames per video for MVK and eight for LHE. Set `DEVICE = "cuda"` to require CUDA.
+
+Each experiment writes to `runs/spot_benchmark/results/<dataset>-<mode>-<run name>/`. The initial scan freezes a manifest. Restart the same configuration to reuse completed groups of 50 videos. An interrupted group restarts. Change `RUN_NAME` to rescan after changing the collection or settings. Run only one writer per experiment.
+
+The launcher combines the groups before ranking. `report.csv` contains timings and detection statistics. Optional `references/<dataset>.json` files in the local workspace follow the [canvas query](#canvas-queries) format with extra `sha256` and `time_s` fields. References map to samples by file checksum and exact requested timestamp. To add new queries, edit the experiment's `<dataset>-queries.json` with IDs from its manifest, then rerun the script. This reuses the predictions and writes `metrics.csv` and `ranks.csv` when at least one query is present.
+
+For visual review, copy [02_yoloe_dataset.ipynb](notebooks/02_yoloe_dataset.ipynb) into `runs/spot_benchmark/` and run all cells. This keeps rendered frames in an ignored directory. The notebook opens the most recent report by default and decodes frames on demand.
+
 ## Visual walkthrough
 
 Open [Search by placing objects](notebooks/01_yoloe_canvas.ipynb) for a rendered example. To move and stretch the pins, run this command from the repository root with Python 3.13 and select **Run All** in JupyterLab.

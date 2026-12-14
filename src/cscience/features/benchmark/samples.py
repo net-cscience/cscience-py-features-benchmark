@@ -65,23 +65,34 @@ def positions(path: Path, kind: str, count: int, seconds: float):
             yield {"time_s": round(time - length / 2, 6), "duration_s": round(length, 6)}
 
 
-def sample(root: Path, out: Path, kind: str, pattern: str, exclude: list[str], count: int, seconds: float):
-    if count <= 0 or not math.isfinite(seconds) or seconds <= 0:
-        raise ValueError("Sample count and clip length must be positive")
+def source_samples(root, paths, kind, count, seconds):
+    """Yield samples in caller-supplied source order, keeping the first copy of each file."""
     seen = {}
-    rows = []
-    paths = [p for p in root.resolve().rglob(pattern) if p.is_file()]
-    for path in sorted(paths, key=lambda p: (len(p.name), p.as_posix())):
-        relative = path.relative_to(root.resolve()).as_posix()
-        if any(fnmatchcase(relative, x) or fnmatchcase(path.name, x) for x in exclude):
-            continue
+    for path in paths:
+        relative = path.relative_to(root).as_posix()
         digest = sha256(path)
         if digest in seen:
             print(f"Duplicate {relative} matches {seen[digest]}")
             continue
         seen[digest] = relative
         for i, pos in enumerate(positions(path, kind, count, seconds), 1):
-            rows.append({"id": f"{relative}#{i:04}", "path": relative, "sha256": digest, "kind": kind, **pos})
+            yield {"id": f"{relative}#{i:04}", "path": relative, "sha256": digest, "kind": kind, **pos}
+
+
+def sample(root: Path, out: Path, kind: str, pattern: str, exclude: list[str], count: int, seconds: float):
+    if count <= 0 or not math.isfinite(seconds) or seconds <= 0:
+        raise ValueError("Sample count and clip length must be positive")
+    root = root.resolve()
+    paths = (
+        path
+        for path in root.rglob(pattern)
+        if path.is_file()
+        and not any(
+            fnmatchcase(path.relative_to(root).as_posix(), x) or fnmatchcase(path.name, x) for x in exclude
+        )
+    )
+    ordered = sorted(paths, key=lambda p: (len(p.name), p.as_posix()))
+    rows = list(source_samples(root, ordered, kind, count, seconds))
     if not rows:
         raise ValueError("No matching inputs")
     out.parent.mkdir(parents=True, exist_ok=True)
