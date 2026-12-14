@@ -35,6 +35,49 @@ class DatasetCliTest(unittest.TestCase):
             model="yoloe-26x-seg.pt",
         )
 
+    def test_launcher_uses_edited_python_defaults_and_accepts_individual_overrides(self):
+        main = runpy.run_path(str(PROJECT / "examples/run_dataset.py"))["main"]
+        with patch.dict(
+            main.__globals__,
+            VIDEOS=Path("local videos"),
+            WORKSPACE=Path("local runs"),
+            DATASET="lhe",
+            MODE="full",
+            RUN_NAME="pilot",
+            FRAMES_PER_VIDEO=12,
+            VIDEO_PATTERNS=("*.mov", "*.mkv"),
+            VIDEOS_PER_GROUP=10,
+            BATCH_SIZE=4,
+            DEVICE="cuda",
+            MODEL="local.pt",
+        ):
+            main([])
+            self.benchmark.assert_called_once_with(
+                workspace=Path("local runs"),
+                videos=Path("local videos"),
+                dataset="lhe",
+                mode="full",
+                name="pilot",
+                frames=12,
+                patterns=("*.mov", "*.mkv"),
+                group_size=10,
+                batch_size=4,
+                device="cuda",
+                model="local.pt",
+            )
+            main(["--mode", "smoke", "--frames-per-video", "3", "--glob", "*.avi", "--glob", "*.mp4"])
+            options = self.benchmark.call_args.kwargs
+            self.assertEqual(options["mode"], "smoke")
+            self.assertEqual(options["frames"], 3)
+            self.assertEqual(options["patterns"], ("*.avi", "*.mp4"))
+            self.assertEqual(options["device"], "cuda")
+            self.assertEqual(options["videos"], Path("local videos"))
+
+    def test_launcher_resolves_automatic_frame_count_after_dataset_override(self):
+        main = runpy.run_path(str(PROJECT / "examples/run_dataset.py"))["main"]
+        main(["--dataset", "lhe"])
+        self.assertEqual(self.benchmark.call_args.kwargs["frames"], 8)
+
     def test_dataset_defaults_and_environment(self):
         os.environ["SPOT_VIDEOS"] = "collection folder"
         cli.main(["dataset", "--dataset", "lhe"])
