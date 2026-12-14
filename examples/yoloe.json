@@ -1,0 +1,9 @@
+{
+  "template_folder": "templates",
+  "template_name": "reef",
+  "embedding_mode": "use-embedding",
+  "model_name": "yoloe-26x-seg.pt",
+  "image_size": 640,
+  "confidence": 0.05,
+  "batch_size": 4
+}

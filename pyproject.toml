@@ -1,0 +1,79 @@
+[project]
+name = "cscience-py-features-benchmark"
+version = "0.1.0"
+description = "Reproducible media benchmarks for installed CScience feature connectors."
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = ["pillow>=12.3,<13"]
+
+[project.scripts]
+cscience-bench = "cscience.features.benchmark.cli:main"
+
+[project.optional-dependencies]
+rank = ["scipy>=1.16,<2"]
+notebook = [
+    "cscience-py-features-benchmark[rank]",
+    "jupyterlab>=4.4,<5",
+    "ipywidgets>=8.1,<9",
+    "ipyevents>=2.0.2,<3",
+    "matplotlib>=3.10,<4",
+]
+# The API imports NumPy and PyTorch even for OCR.
+core = [
+    "cscience-feature-api @ git+https://github.com/net-cscience/cscience-py-features-core.git@0ba50b56a1b1f6d21486d677ebe63985552fb615#subdirectory=packages/cscience-feature-api",
+    "numpy>=2.4.6,<2.5",
+    "torch>=2.13,<3",
+]
+yoloe = [
+    "cscience-py-features-benchmark[core]",
+    "cscience-feature-yoloe @ git+https://github.com/net-cscience/cscience-py-features-core.git@0ba50b56a1b1f6d21486d677ebe63985552fb615#subdirectory=packages/cscience-feature-yoloe",
+    "cscience-py-features-benchmark[rank]",
+]
+clip = [
+    "cscience-py-features-benchmark[core]",
+    "cscience-feature-clip @ git+https://github.com/net-cscience/cscience-py-features-core.git@0ba50b56a1b1f6d21486d677ebe63985552fb615#subdirectory=packages/cscience-feature-clip",
+]
+clip-spatial = [
+    "cscience-py-features-benchmark[core]",
+    "cscience-feature-clip-spatial @ git+https://github.com/net-cscience/cscience-py-features-core.git@0ba50b56a1b1f6d21486d677ebe63985552fb615#subdirectory=packages/cscience-feature-clip-spatial",
+]
+nsfw-image = [
+    "cscience-py-features-benchmark[core]",
+    "cscience-feature-nsfw-image @ git+https://github.com/net-cscience/cscience-py-features-core.git@0ba50b56a1b1f6d21486d677ebe63985552fb615#subdirectory=packages/cscience-feature-nsfw-image",
+]
+ocr-tesseract = [
+    "cscience-py-features-benchmark[core]",
+    "cscience-feature-ocr-tesseract @ git+https://github.com/net-cscience/cscience-py-features-core.git@0ba50b56a1b1f6d21486d677ebe63985552fb615#subdirectory=packages/cscience-feature-ocr-tesseract",
+]
+asr-whisper = [
+    "cscience-py-features-benchmark[core]",
+    "cscience-feature-asr-whisper @ git+https://github.com/net-cscience/cscience-py-features-core.git@0ba50b56a1b1f6d21486d677ebe63985552fb615#subdirectory=packages/cscience-feature-asr-whisper",
+]
+all = ["cscience-py-features-benchmark[yoloe,clip,clip-spatial,nsfw-image,ocr-tesseract,asr-whisper]"]
+[tool.uv.sources]
+torch = { index = "pytorch-cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'" }
+torchvision = { index = "pytorch-cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'" }
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[dependency-groups]
+dev = ["ruff>=0.15,<1", "scipy>=1.16,<2"]
+
+[build-system]
+requires = ["hatchling>=1.31,<2"]
+build-backend = "hatchling.build"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/tests", "/examples", "/notebooks", "/README.md", "/LICENSE", "/pyproject.toml", "/uv.lock"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cscience"]
+
+[tool.ruff]
+line-length = 110

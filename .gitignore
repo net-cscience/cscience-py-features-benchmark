@@ -221,3 +221,20 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Keep benchmark media, prompts, weights and outputs local.
+/data/
+/runs/
+/templates/
+/models/
+*.npz
+*.pt
+*.onnx
+*.mp4
+*.webm
+*.mkv
+*.wav
+mobileclip*.ts
+.idea/
+
+.venv-*/
