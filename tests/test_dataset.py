@@ -122,5 +122,5 @@ class DatasetTest(unittest.TestCase):
         self.assertEqual({r["best_id"] for r in results}, {"b.mp4#0001"})
 
         (templates / "reef.npz").write_bytes(b"changed")
-        with self.assertRaisesRegex(ValueError, "fresh RUN_NAME"):
+        with self.assertRaisesRegex(ValueError, "fresh --run-name"):
             dataset.benchmark(**options)
