@@ -79,7 +79,7 @@ def merge(parts, dest, manifest, rows):
     for info in summaries:
         for field in ("connector", "file_sha256", "versions", "gpu", "ffmpeg", "batch_size"):
             if info.get(field) != first.get(field):
-                raise ValueError(f"Inconsistent {field} in {dest.name}. Use a fresh RUN_NAME.")
+                raise ValueError(f"Inconsistent {field} in {dest.name}. Use a fresh --run-name.")
     dest.parent.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=dest.parent) as tmp:
         folder = Path(tmp)
@@ -162,7 +162,7 @@ def measure(out, manifest, rows, videos, variant, config, group_size, batch_size
         if part.exists():
             info = read(part / "summary.json")
             if info["manifest_sha256"] != sha256(batch_manifest) or info["samples"] != len(group):
-                raise ValueError(f"Group {index} differs from stored data. Use a fresh RUN_NAME.")
+                raise ValueError(f"Group {index} differs from stored data. Use a fresh --run-name.")
             print("Already complete")
         else:
             with TemporaryDirectory(dir=work) as tmp:
@@ -204,7 +204,7 @@ def worker(workspace, out, variant):
 
         weights = Path(attempt_download_asset(str(weights)))
     if not weights.is_file() or sha256(weights) != plan["model_sha256"]:
-        raise ValueError("Check MODEL. Expected the selected yoloe-26x-seg.pt weights.")
+        raise ValueError("Check --model. Expected the selected yoloe-26x-seg.pt weights.")
     config = {
         "template_folder": str(workspace / "templates"),
         "template_name": template,
@@ -256,7 +256,7 @@ def compare_templates(workspace, out, plan, questions):
         runs.append(folder)
     devices = {read(path / "summary.json")["connector"]["device"] for path in runs}
     if len(devices) > 1:
-        raise ValueError("Runs used different devices. Set DEVICE explicitly and choose a new RUN_NAME.")
+        raise ValueError("Runs used different devices. Set --device explicitly and choose a new --run-name.")
     with TemporaryDirectory(dir=out) as tmp:
         report = Path(tmp) / "report.csv"
         compare(runs, report)
@@ -294,13 +294,13 @@ def benchmark(
     workspace = workspace.expanduser().resolve()
     videos = videos.expanduser().resolve()
     if not videos.is_dir():
-        raise ValueError(f"Set SPOT_VIDEOS or edit VIDEOS in examples/run_dataset.py. Missing: {videos}")
+        raise ValueError(f"Video folder {videos} does not exist. Set --videos or SPOT_VIDEOS.")
     if (
         not re.fullmatch(r"[A-Za-z0-9_-]+", dataset)
         or mode not in {"smoke", "full"}
         or device not in {"auto", "cpu", "cuda"}
     ):
-        raise ValueError("Check DATASET, MODE and DEVICE in run_dataset.py")
+        raise ValueError("Check --dataset, --mode and --device")
     if not re.fullmatch(r"[A-Za-z0-9_-]+", name) or min(batch_size, group_size, frames) < 1:
         raise ValueError("Use a simple run name and positive sizes")
     if not connectors.installed("cscience-feature-yoloe") or not connectors.installed("scipy"):
@@ -341,13 +341,13 @@ def benchmark(
     references = workspace / "references" / f"{dataset}.json"
     refs = read(references) if references.exists() else []
     if (out / "plan.json").exists():
-        print("Reusing the frozen video list. Use a new RUN_NAME to rescan the folder.")
+        print("Reusing the frozen video list. Use a new --run-name to rescan the folder.")
         if read(out / "plan.json") != dict(plan, manifest_sha256=sha256(manifest)):
-            raise ValueError("Settings, templates or manifest changed. Choose a fresh RUN_NAME.")
+            raise ValueError("Settings, templates or manifest changed. Choose a fresh --run-name.")
         rows = [json.loads(line) for line in manifest.read_text(encoding="utf-8").splitlines()]
     else:
         if (out / "runs").exists() or (out / "groups").exists():
-            raise ValueError("Missing plan for existing results. Use a fresh RUN_NAME.")
+            raise ValueError("Missing plan for existing results. Use a fresh --run-name.")
         rows = select(videos, frames, mode, patterns, refs)
         write_manifest(manifest, rows)
         save(out / "plan.json", dict(plan, manifest_sha256=sha256(manifest)))
@@ -364,5 +364,5 @@ def benchmark(
 
 if __name__ == "__main__":
     if len(sys.argv) != 3 or sys.argv[2] not in {"supplied", "text"}:
-        raise SystemExit("Run examples/run_dataset.py from your checkout.")
+        raise SystemExit("Run cscience-bench dataset or examples/run_dataset.py.")
     worker(Path.cwd(), Path(sys.argv[1]), sys.argv[2])

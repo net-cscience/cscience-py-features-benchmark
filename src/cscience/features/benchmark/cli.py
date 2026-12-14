@@ -1,17 +1,99 @@
 """Command line interface for manifest creation, inference and evaluation."""
 
 import argparse
+import os
 from pathlib import Path
 
+from . import dataset
 from .connectors import FEATURES, installed
 from .runner import run
 from .samples import sample
 
 
-def main():
+def positive_int(value: str) -> int:
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError("expected a positive integer")
+    return number
+
+
+def add_dataset_arguments(parser: argparse.ArgumentParser, project: Path):
+    """Share options between the installed command and the PyCharm launcher."""
+    parser.formatter_class = argparse.ArgumentDefaultsHelpFormatter
+    parser.add_argument(
+        "--workspace",
+        type=Path,
+        default=project / "runs" / "spot_benchmark",
+        help="Directory containing templates, references and results",
+    )
+    parser.add_argument(
+        "--videos",
+        type=Path,
+        default=Path(os.environ.get("SPOT_VIDEOS") or project / "data"),
+        help="Video directory, overriding SPOT_VIDEOS",
+    )
+    parser.add_argument("--dataset", default="mvk", help="Template and reference prefix, e.g. mvk or lhe")
+    parser.add_argument(
+        "--mode",
+        choices=("smoke", "full"),
+        default="smoke",
+        help="Sample up to two distinct videos or the full collection",
+    )
+    parser.add_argument(
+        "--run-name",
+        dest="name",
+        default="v1",
+        help="Keep the name to resume or change it to start a new experiment",
+    )
+    parser.add_argument(
+        "--frames-per-video",
+        "--per-video",
+        dest="frames",
+        type=positive_int,
+        default=argparse.SUPPRESS,
+        help="Frames per video (default: 8 for lhe, 6 otherwise)",
+    )
+    parser.add_argument(
+        "--video-patterns",
+        "--glob",
+        dest="patterns",
+        action="extend",
+        nargs="+",
+        metavar="GLOB",
+        default=argparse.SUPPRESS,
+        help="One or more quoted recursive globs (default: '*.mp4')",
+    )
+    parser.add_argument(
+        "--videos-per-group", dest="group_size", type=positive_int, default=50, help="Videos per checkpoint"
+    )
+    parser.add_argument("--batch-size", type=positive_int, default=1, help="Frames per inference batch")
+    parser.add_argument(
+        "--device",
+        choices=("auto", "cuda", "cpu"),
+        default="auto",
+        help="Automatically select a device or require CUDA or CPU",
+    )
+    parser.add_argument(
+        "--model", default=dataset.DEFAULT_MODEL, help="Model path, absolute or relative to --workspace"
+    )
+
+
+def run_dataset(parser: argparse.ArgumentParser, **options):
+    """Resolve defaults that depend on the selected collection after parsing."""
+    options.setdefault("frames", 8 if options["dataset"] == "lhe" else 6)
+    options["patterns"] = tuple(options.get("patterns", ("*.mp4",)))
+    try:
+        dataset.benchmark(**options)
+    except (OSError, ValueError, KeyError, RuntimeError) as error:
+        parser.error(str(error))
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(prog="cscience-bench")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("list", help="Show supported connectors and installed distributions")
+    collection = commands.add_parser("dataset", help="Compare YOLOE templates on a video collection")
+    add_dataset_arguments(collection, Path.cwd())
     select = commands.add_parser("sample", help="Create a portable JSONL manifest")
     select.add_argument("root", type=Path)
     select.add_argument("--out", type=Path, required=True)
@@ -49,7 +131,7 @@ def main():
     evaluate.add_argument(
         "--confidence", type=float, default=0.0, help="Additional filter on saved detections"
     )
-    args = vars(parser.parse_args())
+    args = vars(parser.parse_args(argv))
     command = args.pop("command")
     try:
         if command == "list":
@@ -57,6 +139,8 @@ def main():
                 print(
                     f"{name:18} {', '.join(feature.methods):16} {installed('cscience-feature-' + name) or '-'}"
                 )
+        elif command == "dataset":
+            run_dataset(collection, **args)
         elif command == "sample":
             if args["pattern"] is None:
                 args["pattern"] = {"video": "*.mp4", "image": "*.jpg", "audio": "*.wav", "text": "*.txt"}[

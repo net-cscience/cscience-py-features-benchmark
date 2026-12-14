@@ -2,16 +2,27 @@
 
 Run the public [CScience feature connectors](https://github.com/net-cscience/cscience-py-features-core) directly in Python. Select media once, run each configuration in a fresh process, then compare timings or replay spatial queries from the saved predictions. The benchmark runs independently of SPOT, .NET and the database.
 
-## Run a YOLOE collection in PyCharm
+## Run a YOLOE collection from PyCharm or the CLI
 
-Open [examples/run_dataset.py](examples/run_dataset.py) in your checkout. The launcher compares two prompt caches on the same video frames. The video directory, caches, query references and results stay local.
+[examples/run_dataset.py](examples/run_dataset.py) and `cscience-bench dataset` accept the same arguments. Both compare two prompt caches on identical video frames. Videos, templates, reference queries and results stay local.
 
 1. Follow [Install](#install) for prerequisites. Run `uv sync --locked --extra yoloe --extra notebook` at the repository root. In PyCharm select `.venv\Scripts\python.exe` on Windows or `.venv/bin/python` on Linux.
-2. Put the two YOLOE caches under `runs/spot_benchmark/templates/`. For the default collection these are `mvk.npz` (baseline) and `mvk-text.npz` (candidate). If you have a private bundle containing `spot_benchmark/`, extract it into `runs/` once. Existing installations can keep their input folders.
-3. Set the PyCharm run configuration's `SPOT_VIDEOS` environment variable to your video folder, or edit `VIDEOS` in the launcher. It defaults to the checkout's `data/` directory. Choose `DATASET` to match the cache names. Weights are loaded from the local workspace or the absolute `MODEL` path. The default model can download on first use.
-4. Run the script with `MODE = "smoke"` for up to two distinct videos. Check the device and query count. Switch to `MODE = "full"` to sample all matching videos recursively. The defaults are six frames per video for MVK and eight for LHE. Set `DEVICE = "cuda"` to require CUDA.
+2. Put the caches under `runs/spot_benchmark/templates/`. The default collection uses `mvk.npz` and `mvk-text.npz`. If you have a private bundle containing `spot_benchmark/`, extract it into `runs/` once. Existing installations can keep their input folders.
+3. In PyCharm, run the script without arguments for a smoke test on up to two distinct videos. Use the run configuration's **Parameters** field for options such as `--videos "D:\Datasets\mvk\videos" --mode full`.
 
-Each experiment writes to `runs/spot_benchmark/results/<dataset>-<mode>-<run name>/`. The initial scan freezes a manifest. Restart the same configuration to reuse completed groups of 50 videos. An interrupted group restarts. Change `RUN_NAME` to rescan after changing the collection or settings. Run only one writer per experiment.
+From a terminal at the repository root, use the following commands to inspect the defaults, run a smoke test, then sample every matching video.
+
+```powershell
+uv run --no-sync cscience-bench dataset --help
+uv run --no-sync cscience-bench dataset --videos "D:\Datasets\mvk\videos"
+uv run --no-sync cscience-bench dataset --videos "D:\Datasets\mvk\videos" --mode full
+```
+
+- `--videos` overrides `SPOT_VIDEOS`, which defaults to `data/`. The default `--workspace` is `runs/spot_benchmark/`. These two default directories are relative to the checkout for the script and the current directory for the installed command.
+- `--dataset mvk` samples six frames per video. `--dataset lhe` selects the LHE caches and defaults to eight. Override with `--frames-per-video`. The recursive scan matches MP4 files by default. Use `--video-patterns "*.mp4" "*.mkv"` to include both formats.
+- `--device auto` selects CUDA when available and otherwise uses CPU. The batch size defaults to one. The default model `yoloe-26x-seg.pt` can download on first use. A relative `--model` path resolves inside the workspace.
+
+Each experiment writes to `<workspace>/results/<dataset>-<mode>-<run name>/`. The initial scan freezes a manifest. Restart the same configuration to reuse completed groups of 50 videos. An interrupted group restarts. Change `--run-name` from `v1` to a new name to rescan after changing the collection or settings. Run only one writer per experiment.
 
 The launcher combines the groups before ranking. `report.csv` contains timings and detection statistics. Optional `references/<dataset>.json` files in the local workspace follow the [canvas query](#canvas-queries) format with extra `sha256` and `time_s` fields. References map to samples by file checksum and exact requested timestamp. To add new queries, edit the experiment's `<dataset>-queries.json` with IDs from its manifest, then rerun the script. This reuses the predictions and writes `metrics.csv` and `ranks.csv` when at least one query is present.
 
