@@ -37,6 +37,55 @@ The launcher combines the groups before ranking. `report.csv` contains timings a
 
 For visual review, copy [02_yoloe_dataset.ipynb](notebooks/02_yoloe_dataset.ipynb) into `runs/spot_benchmark/` and run all cells. This keeps rendered frames in an ignored directory. The notebook opens the most recent report by default and decodes frames on demand.
 
+## YOLOE parameter study
+
+Open [examples/run_parameter_study.py](examples/run_parameter_study.py) in PyCharm with the same interpreter and press **Run**. Edit the constants at the top or pass CLI overrides. The default study replays the saved `lhe-full-v1` and `mvk-full-v1` runs for both `supplied` and `text`. It needs only the `rank` extra and the experiment folders under `runs/spot_benchmark/results/`. Each folder needs its manifest, nonempty reference queries and the merged predictions and summary for each variant. The study reads these files without opening videos or loading YOLOE.
+
+```powershell
+uv run --no-sync python examples/run_parameter_study.py
+uv run --no-sync python examples/run_parameter_study.py --datasets mvk --variants text --sigmas 0.065 --powers 0.5 --thresholds 0.05 --penalties none --errors 0.05:0.20
+```
+
+The second command isolates the notebook's position and size settings alongside the three baseline rules. Use `--datasets v3c` for an existing V3C experiment with labelled queries. To prepare another collection, first [run the dataset launcher](#run-a-yoloe-collection-from-pycharm-or-the-cli) with the matching dataset name, videos and caches. A missing or incompatible run is reported after the other runs finish, with a nonzero exit status.
+
+| Parameter | Default values |
+| --- | --- |
+| Geometry | Fixed 0.25 × 0.25 IoU, centre distance, resized IoU, position × size |
+| Position × size σ | 0.03, 0.05, 0.065, 0.08, 0.10, 0.15 |
+| Confidence exponent | 0, 0.25, 0.5, 0.75, 1 |
+| Minimum confidence | 0.05, 0.10, 0.15, 0.25 |
+| Linear area penalty | Off, 45–60%, 60–95%, 80–98% of frame area |
+| Multiple pins | Arithmetic or geometric mean, distinct detections for all pins |
+| Placement error (centre, size) | Exact, (2.5%, 0), (5%, 0), (0, 20%), (5%, 20%), (10%, 20%) |
+
+Position × size multiplies the IoU of the centre-aligned boxes by a Gaussian of their original centre distance. Both distance rules exclude distances above 0.30 in normalized coordinates. The centre baseline fixes σ at 0.10. Apply the area penalty before thresholding and multiplying similarity by the remaining confidence raised to the selected power. A zero power ignores confidence only after filtering. The extraction threshold is a lower bound. Start from unpenalized predictions.
+
+The grid has 720 settings for all-single-pin queries and 1,440 when multi-pin queries are present. Each query gets one exact placement and 100 trials for each of the five error pairs. The seed pairs the draws across settings, error levels and variants. Centre offsets are uniform fractions of frame width and height. Size offsets are uniform fractions of pin width and height. Values are clipped to normalized bounds. A miss contributes zero to Hit@1, Hit@5 and MRR. Equal scores use ascending sample ID.
+
+### Reading the study
+
+Open `studies/comparison-<id>.csv` in the workspace. Each row links a dataset and variant to its best setting and held-out scores. Study directories under `studies/<experiment>/<variant>/<id>/` contain the following files.
+
+| File | Contents |
+| --- | --- |
+| `coverage.csv` | Required and available label counts on the target. Missing labels or too few boxes prevent a complete match under every setting. |
+| `leaderboard.csv` | Settings sorted by mean noisy Hit@5, then noisy MRR, then exact MRR. Every query and noisy condition has equal weight. |
+| `metrics.csv`, `per_query.csv` | Scores by error condition and query. Join on the setting number within this run. A blank original rank means a miss. |
+| `held_out.csv` | For each source video, select the setting on all other target videos and score its queries against the full gallery. Requires at least two target videos. The comparison weights folds by query count. |
+| `plan.json`, `checkpoints/` | Input checksums, settings, seed and rank matrices per query. Rows index settings. Columns contain the exact rank followed by each error block in plan order. Zero denotes a miss. |
+
+Run the same command to resume. Changing the input data, grid, trial count or seed starts a separate study. Use `--workers 1` for lower memory use. Run one writer per study. Treat the leaderboard as tuning data. Repeated placements measure sensitivity on the same targets and cannot replace additional labelled videos.
+
+### Optional visual prompt weighting
+
+The supplied cache may mix crops and different wording. To isolate image weight, reuse the frozen text cache and provide an **image-only** `templates/<dataset>-visual.npz` with matching classes and model. Alternatively, put only the `images` and `image_root` entries from your crop manifest into `templates/templates-<dataset>-visual.json`. The connector creates the missing visual cache on first use. Keep the crop paths relative to that manifest. Use a fresh cache after changing crops.
+
+```powershell
+uv run --no-sync python examples/run_parameter_study.py --datasets lhe --variants text --visual-percent 25 50 75 100
+```
+
+This explicitly requests four new YOLOE passes. It requires the `yoloe` extra, FFmpeg, the original videos, text cache, device and model from the standard 640 px dataset run. The text baseline represents 0%. The script aligns classes by name, normalizes both vectors and normalizes their weighted sum. A share of 100% uses visual prompts alone. Each blend reuses the original manifest and stores its own resumable inference groups under `mixes/`. The scoring grid runs on each completed blend.
+
 ## Visual walkthrough
 
 Open [Search by placing objects](notebooks/01_yoloe_canvas.ipynb) for a rendered example. To move and stretch the pins, run this command from the repository root with Python 3.13 and select **Run All** in JupyterLab.
