@@ -16,6 +16,7 @@ DATASETS = ("lhe", "mvk")
 VARIANTS = ("supplied", "text")
 # Optional fresh inference. (25, 50, 75, 100) adds four runs from an image-only cache.
 VISUAL_PERCENT = ()
+MODEL = None  # Use the saved model, or set Path(r"D:\models\yoloe-26x-seg.pt") for a local copy.
 MODE = "full"
 RUN_NAME = "v1"
 WORKERS = 2  # Independent CPU processes. Set to 1 to reduce memory use.
@@ -44,6 +45,12 @@ def parse_args(argv):
     p.add_argument("--workspace", type=Path, default=WORKSPACE, help="Folder containing results/")
     p.add_argument("--datasets", nargs="+", default=DATASETS, help="Saved dataset prefixes")
     p.add_argument("--variants", nargs="+", default=VARIANTS, help="Run suffixes")
+    p.add_argument(
+        "--model",
+        type=Path,
+        default=MODEL,
+        help="Local weights for fresh visual runs, absolute or relative to the workspace",
+    )
     p.add_argument(
         "--visual-percent",
         nargs="+",

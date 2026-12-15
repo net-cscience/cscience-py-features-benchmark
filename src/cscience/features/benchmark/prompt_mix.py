@@ -3,11 +3,12 @@
 import hashlib
 import json
 import shutil
+from functools import cache
 from pathlib import Path
 
 import numpy as np
 
-from .dataset import read, run_worker, save
+from .dataset import read, resolve_weights, run_worker, save
 from .samples import sha256
 
 
@@ -40,7 +41,7 @@ def mix(text, visual, percent):
         return {"names": t["names"], "model": t["model"], "embeddings": combined}
 
 
-def visual_cache(folder, dataset, weights, device):
+def visual_cache(folder, dataset, model_path, device):
     name = f"{dataset}-visual"
     cache = folder / f"{name}.npz"
     if cache.is_file():
@@ -61,7 +62,7 @@ def visual_cache(folder, dataset, weights, device):
         overrides={
             "template_name": name,
             "template_folder": str(folder),
-            "model_name": str(weights),
+            "model_name": str(model_path()),
             "embedding_mode": "create-new-embedding",
             "image_size": 640,
         }
@@ -70,7 +71,7 @@ def visual_cache(folder, dataset, weights, device):
     return cache
 
 
-def mixed_run(workspace, experiment, dataset, percent):
+def mixed_run(workspace, experiment, dataset, percent, model=None):
     """Reuse the dataset worker in a separate workspace. Each blend has its own resumable groups."""
     plan = read(experiment / "plan.json")
     base = read(experiment / "runs" / f"{dataset}-text" / "summary.json")
@@ -80,13 +81,16 @@ def mixed_run(workspace, experiment, dataset, percent):
         raise ValueError("Use the standard dataset runner's 640 px, 0.05 confidence text baseline")
     folder = workspace / "templates"
     text = folder / f"{dataset}-text.npz"
-    weights = workspace / plan["model"]
     if sha256(text) != plan["templates"][text.stem]:
         raise ValueError(f"Text cache differs from the dataset plan in {experiment}")
-    if not (folder / f"{dataset}-visual.npz").is_file() and sha256(weights) != plan["model_sha256"]:
-        raise ValueError(f"Model differs from the dataset plan in {experiment}")
-    visual = visual_cache(folder, dataset, weights, device)
-    cache = mix(text, visual, percent)
+
+    @cache
+    def model_path():
+        # The inference worker changes directory. Cached replays need no model at all.
+        return resolve_weights(plan, workspace=workspace, model=model).resolve()
+
+    visual = visual_cache(folder, dataset, model_path, device)
+    blend = mix(text, visual, percent)
     # Keep group checkpoints separate when an endpoint, model or manifest changes.
     identity = {"plan": plan, "visual_sha256": sha256(visual), "percent": percent, "device": device}
     key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()[:16]
@@ -94,25 +98,25 @@ def mixed_run(workspace, experiment, dataset, percent):
     archive = out / "templates" / f"{dataset}.npz"
     archive.parent.mkdir(parents=True, exist_ok=True)
     temp = archive.with_suffix(".tmp.npz")
-    np.savez(temp, **cache)
+    np.savez(temp, **blend)
     temp.replace(archive)
     manifest = out / "manifests" / f"{dataset}.jsonl"
     manifest.parent.mkdir(exist_ok=True)
     shutil.copyfile(experiment / "manifests" / manifest.name, manifest)
-    save(
-        out / "plan.json",
-        {
-            **plan,
-            "model": str(weights),
-            "device": device,
-            "templates": {dataset: sha256(archive)},
-            "mix": identity,
-        },
-    )
     run = out / "runs" / f"{dataset}-supplied"
     if not run.exists():
-        if not Path(plan["videos"]).is_dir() or not weights.is_file():
-            raise FileNotFoundError("Fresh inference requires the original video folder and model file")
+        if not Path(plan["videos"]).is_dir():
+            raise FileNotFoundError(f"Missing original video folder {plan['videos']}")
+        save(
+            out / "plan.json",
+            {
+                **plan,
+                "model": str(model_path()),
+                "device": device,
+                "templates": {dataset: sha256(archive)},
+                "mix": identity,
+            },
+        )
         run_worker(out, out, "supplied")
     info = read(run / "summary.json")
     if info["file_sha256"] != {"model": plan["model_sha256"], "templates": sha256(archive)}:
