@@ -102,6 +102,7 @@ A config is a JSON object of arguments to the connector's `Config.load_defaults(
 
 - The sampler scans recursively, orders files by filename length and path, removes byte-identical copies by SHA-256, and stores root-relative filenames. Repeat `--exclude` for additional glob patterns.
 - Video samples are requested at the midpoints of equal-duration intervals in the video stream. The manifest records requested seconds. Decoding uses FFmpeg seeking and RGB frames. Retain the manifest when reusing query IDs. Resampling with another count changes their meaning.
+- A seek can return no image while the final frame is still visible. In that case the decoder retries once with a copy of the final frame and logs the recovered sample ID. Several timestamps in a short clip can show the same image. The manifest stays unchanged. A failed FFmpeg command or an empty retry still stops the run.
 - Audio uses the first audio stream, mono 16 kHz WAV windows centered in each interval, capped at `--seconds`. Files without audio are skipped. Whisper processes each window individually.
 - Each still image or nonempty line of a UTF-8 text file becomes a sample. The runner validates source checksums before loading the model. Consecutive images of different resolutions start separate batches.
 

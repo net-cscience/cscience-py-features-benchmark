@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import subprocess
 from pathlib import Path
 
 from . import dataset
@@ -94,6 +95,13 @@ def run_dataset(parser: argparse.ArgumentParser, *, default_patterns: tuple[str,
     options["patterns"] = tuple(options.get("patterns", default_patterns))
     try:
         dataset.benchmark(**options)
+    except subprocess.CalledProcessError as error:
+        # The worker already printed its traceback to the same console.
+        parser.exit(
+            1,
+            f"Dataset worker stopped (exit code {error.returncode}). See the error above. "
+            "Rerun with the same settings to reuse completed groups.\n",
+        )
     except (OSError, ValueError, KeyError, RuntimeError) as error:
         parser.error(str(error))
 
