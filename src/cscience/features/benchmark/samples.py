@@ -5,6 +5,7 @@ import io
 import json
 import math
 import subprocess
+import sys
 from fnmatch import fnmatchcase
 from pathlib import Path
 
@@ -132,21 +133,12 @@ def decode(root: Path, row: dict):
     if kind == "image":
         with Image.open(path) as image:
             return image.convert("RGB")
-    args = [
-        "ffmpeg",
-        "-nostdin",
-        "-loglevel",
-        "error",
-        "-ss",
-        str(row["time_s"]),
-        "-threads",
-        "1",
-        "-i",
-        str(path),
-    ]
+    ffmpeg = ["ffmpeg", "-nostdin", "-loglevel", "error"]
+    source = ["-ss", str(row["time_s"]), "-threads", "1", "-i", str(path)]
     if kind == "audio":
         return media_command(
-            *args,
+            *ffmpeg,
+            *source,
             "-map",
             "0:a:0",
             "-t",
@@ -159,10 +151,17 @@ def decode(root: Path, row: dict):
             "wav",
             "pipe:1",
         )
-    data = media_command(
-        *args, "-map", "0:v:0", "-frames:v", "1", "-threads", "1", "-c:v", "png", "-f", "image2pipe", "pipe:1"
-    )
+    output = ["-map", "0:v:0", "-frames:v", "1", "-threads", "1", "-c:v", "png", "-f", "image2pipe", "pipe:1"]
+    data = media_command(*ffmpeg, *source, *output)
     if not data:
-        raise ValueError(f"No frame decoded for {row['id']} at {row['time_s']}s")
+        sample_id = row.get("id", row["path"])
+        # An accurate seek can discard the last frame while it is still on screen.
+        # Keep the preceding frames, clone the last one once, then trim at the seek time (PTS 0).
+        data = media_command(
+            *ffmpeg, "-noaccurate_seek", *source, "-vf", "tpad=stop_mode=clone:stop=1,trim=start=0", *output
+        )
+        if not data:
+            raise ValueError(f"No frame decoded for {sample_id} at {row['time_s']}s")
+        print(f"Recovered {sample_id} at {row['time_s']}s with final-frame padding", file=sys.stderr)
     with Image.open(io.BytesIO(data)) as image:
         return image.convert("RGB")

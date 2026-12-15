@@ -1,6 +1,7 @@
 import io
 import os
 import runpy
+import subprocess
 import tempfile
 import unittest
 from contextlib import chdir, redirect_stderr, redirect_stdout
@@ -85,6 +86,14 @@ class DatasetCliTest(unittest.TestCase):
         self.assertEqual(options["videos"], Path("collection folder"))
         self.assertEqual(options["frames"], 8)
         self.assertEqual(options["workspace"], Path.cwd() / "runs/spot_benchmark")
+
+    def test_worker_failure_reports_how_to_resume_without_a_second_traceback(self):
+        self.benchmark.side_effect = subprocess.CalledProcessError(1, ["python", "-m", "worker"])
+        with redirect_stderr(io.StringIO()) as output, self.assertRaises(SystemExit) as error:
+            cli.main(["dataset", "--mode", "full"])
+        self.assertEqual(error.exception.code, 1)
+        self.assertIn("reuse completed groups", output.getvalue())
+        self.assertNotIn("usage:", output.getvalue())
 
     def test_explicit_options_replace_defaults(self):
         os.environ["SPOT_VIDEOS"] = "ignored"
