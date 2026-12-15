@@ -20,6 +20,45 @@ DEFAULT_MODEL = "yoloe-26x-seg.pt"
 DEFAULT_SHA256 = "d08d390a08f98195f7c87807839fe4ff93a5491645fef1bc3bf0700efafdd639"
 
 
+def default_weights(destination):
+    """Look in the Ultralytics cache before downloading the pinned asset."""
+    try:
+        from ultralytics.utils import SETTINGS
+        from ultralytics.utils.downloads import attempt_download_asset
+    except ModuleNotFoundError as exc:
+        raise ValueError("Install the yoloe extra to download the model and run inference") from exc
+
+    cached = Path(SETTINGS["weights_dir"]) / DEFAULT_MODEL
+    if cached.is_file():
+        return cached
+    print(f"Downloading {DEFAULT_MODEL} to {destination.resolve()}", flush=True)
+    try:
+        return Path(attempt_download_asset(str(destination)))
+    except (OSError, RuntimeError) as exc:
+        raise RuntimeError(
+            f"Could not download {DEFAULT_MODEL}. Supply a local copy with --model. {exc}"
+        ) from exc
+
+
+def resolve_weights(plan, *, workspace=Path("."), model=None):
+    """Only fetch the standard model. Verify all sources against the frozen dataset plan."""
+    source = Path(plan["model"] if model is None else model).expanduser()
+    weights = workspace / source
+    expected = plan["model_sha256"]
+    if (
+        not weights.is_file()
+        and model is None
+        and source == Path(DEFAULT_MODEL)
+        and expected == DEFAULT_SHA256
+    ):
+        weights = default_weights(weights)
+    if not weights.is_file():
+        raise FileNotFoundError(f"Missing model {weights.resolve()}. Supply the original file with --model.")
+    if sha256(weights) != expected:
+        raise ValueError(f"Model checksum mismatch for {weights.resolve()}. Expected SHA-256 {expected}.")
+    return weights
+
+
 def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -198,13 +237,8 @@ def worker(workspace, out, variant):
     template = dataset if variant == "supplied" else dataset + "-text"
     manifest = out / "manifests" / f"{dataset}.jsonl"
     rows = [json.loads(line) for line in manifest.read_text(encoding="utf-8").splitlines()]
-    weights = Path(plan["model"])
-    if not weights.is_file():
-        from ultralytics.utils.downloads import attempt_download_asset
-
-        weights = Path(attempt_download_asset(str(weights)))
-    if not weights.is_file() or sha256(weights) != plan["model_sha256"]:
-        raise ValueError("Check --model. Expected the selected yoloe-26x-seg.pt weights.")
+    # The worker runs in the workspace. Preserve relative paths in existing group metadata.
+    weights = resolve_weights(plan)
     config = {
         "template_folder": str(workspace / "templates"),
         "template_name": template,

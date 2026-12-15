@@ -86,6 +86,8 @@ uv run --no-sync python examples/run_parameter_study.py --datasets lhe --variant
 
 This explicitly requests four new YOLOE passes. It requires the `yoloe` extra, FFmpeg, the original videos, text cache, device and model from the standard 640 px dataset run. The text baseline represents 0%. The script aligns classes by name, normalizes both vectors and normalizes their weighted sum. A share of 100% uses visual prompts alone. Each blend reuses the original manifest and stores its own resumable inference groups under `mixes/`. The scoring grid runs on each completed blend.
 
+Leave `MODEL = None` to use the saved model path. If the standard `yoloe-26x-seg.pt` is missing, the study checks the Ultralytics weights directory and downloads the pinned model into the workspace if needed. To use an existing copy elsewhere, set `MODEL = Path(r"D:\models\yoloe-26x-seg.pt")` in PyCharm or pass `--model "D:\models\yoloe-26x-seg.pt"`. Relative paths resolve inside the workspace. The SHA-256 must match the original plan. Rerun the same study to resume. Replaying completed blends with their caches requires no weights.
+
 ## Visual walkthrough
 
 Open [Search by placing objects](notebooks/01_yoloe_canvas.ipynb) for a rendered example. To move and stretch the pins, run this command from the repository root with Python 3.13 and select **Run All** in JupyterLab.

@@ -237,6 +237,7 @@ def study(
     seed,
     workers=1,
     visual_percent=None,
+    model=None,
 ):
     experiment = workspace / "results" / f"{dataset}-{mode}-{name}"
     run = None
@@ -247,7 +248,7 @@ def study(
         extraction_floor = load_inputs(experiment, dataset, "text")[-1]
         if min(thresholds) < extraction_floor:
             raise ValueError("Raise the confidence thresholds to the text extraction floor")
-        run = mixed_run(workspace, experiment, dataset, visual_percent)
+        run = mixed_run(workspace, experiment, dataset, visual_percent, model=model)
     questions, sources, frames, inputs, floor = load_inputs(experiment, dataset, variant, run)
     if min(thresholds) < floor:
         raise ValueError(f"{variant} predictions start at {floor}. Raise the study thresholds or re-extract.")

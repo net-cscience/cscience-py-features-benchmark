@@ -188,6 +188,8 @@ class StudyTest(unittest.TestCase):
         script = runpy.run_path(str(SCRIPT))
         args = script["parse_args"]([])
         self.assertEqual(args.datasets, ("lhe", "mvk"))
+        self.assertIsNone(args.model)
+        self.assertEqual(script["parse_args"](["--model", "models/reef.pt"]).model, Path("models/reef.pt"))
         for multiple, count in ((False, 720), (True, 1440)):
             self.assertEqual(
                 len(grid(args.sigmas, args.powers, args.thresholds, args.penalties, multiple)), count
