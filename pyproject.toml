@@ -20,34 +20,34 @@ notebook = [
 ]
 # The API imports NumPy and PyTorch even for OCR.
 core = [
-    "cscience-feature-api @ git+https://github.com/net-cscience/cscience-py-features-core.git@0ba50b56a1b1f6d21486d677ebe63985552fb615#subdirectory=packages/cscience-feature-api",
+    "cscience-feature-api @ git+https://github.com/net-cscience/cscience-py-features-core.git@a0c7bff5a62b983a211443bdc2e52579b341e81e#subdirectory=packages/cscience-feature-api",
     "numpy>=2.4.6,<2.5",
     "torch>=2.13,<3",
 ]
 yoloe = [
     "cscience-py-features-benchmark[core]",
-    "cscience-feature-yoloe @ git+https://github.com/net-cscience/cscience-py-features-core.git@0ba50b56a1b1f6d21486d677ebe63985552fb615#subdirectory=packages/cscience-feature-yoloe",
+    "cscience-feature-yoloe @ git+https://github.com/net-cscience/cscience-py-features-core.git@a0c7bff5a62b983a211443bdc2e52579b341e81e#subdirectory=packages/cscience-feature-yoloe",
     "cscience-py-features-benchmark[rank]",
 ]
 clip = [
     "cscience-py-features-benchmark[core]",
-    "cscience-feature-clip @ git+https://github.com/net-cscience/cscience-py-features-core.git@0ba50b56a1b1f6d21486d677ebe63985552fb615#subdirectory=packages/cscience-feature-clip",
+    "cscience-feature-clip @ git+https://github.com/net-cscience/cscience-py-features-core.git@a0c7bff5a62b983a211443bdc2e52579b341e81e#subdirectory=packages/cscience-feature-clip",
 ]
 clip-spatial = [
     "cscience-py-features-benchmark[core]",
-    "cscience-feature-clip-spatial @ git+https://github.com/net-cscience/cscience-py-features-core.git@0ba50b56a1b1f6d21486d677ebe63985552fb615#subdirectory=packages/cscience-feature-clip-spatial",
+    "cscience-feature-clip-spatial @ git+https://github.com/net-cscience/cscience-py-features-core.git@a0c7bff5a62b983a211443bdc2e52579b341e81e#subdirectory=packages/cscience-feature-clip-spatial",
 ]
 nsfw-image = [
     "cscience-py-features-benchmark[core]",
-    "cscience-feature-nsfw-image @ git+https://github.com/net-cscience/cscience-py-features-core.git@0ba50b56a1b1f6d21486d677ebe63985552fb615#subdirectory=packages/cscience-feature-nsfw-image",
+    "cscience-feature-nsfw-image @ git+https://github.com/net-cscience/cscience-py-features-core.git@a0c7bff5a62b983a211443bdc2e52579b341e81e#subdirectory=packages/cscience-feature-nsfw-image",
 ]
 ocr-tesseract = [
     "cscience-py-features-benchmark[core]",
-    "cscience-feature-ocr-tesseract @ git+https://github.com/net-cscience/cscience-py-features-core.git@0ba50b56a1b1f6d21486d677ebe63985552fb615#subdirectory=packages/cscience-feature-ocr-tesseract",
+    "cscience-feature-ocr-tesseract @ git+https://github.com/net-cscience/cscience-py-features-core.git@a0c7bff5a62b983a211443bdc2e52579b341e81e#subdirectory=packages/cscience-feature-ocr-tesseract",
 ]
 asr-whisper = [
     "cscience-py-features-benchmark[core]",
-    "cscience-feature-asr-whisper @ git+https://github.com/net-cscience/cscience-py-features-core.git@0ba50b56a1b1f6d21486d677ebe63985552fb615#subdirectory=packages/cscience-feature-asr-whisper",
+    "cscience-feature-asr-whisper @ git+https://github.com/net-cscience/cscience-py-features-core.git@a0c7bff5a62b983a211443bdc2e52579b341e81e#subdirectory=packages/cscience-feature-asr-whisper",
 ]
 all = ["cscience-py-features-benchmark[yoloe,clip,clip-spatial,nsfw-image,ocr-tesseract,asr-whisper]"]
 [tool.uv.sources]

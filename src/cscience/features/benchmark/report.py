@@ -29,7 +29,7 @@ def predictions(path: Path, expected: int):
 
 
 def detector_stats(path: Path, samples: int):
-    large = almost_full = empty = boxes = 0
+    large = near_full = almost_full = empty = boxes = 0
     for _, result in predictions(path, samples):
         detections = result["detections"]
         boxes += len(detections)
@@ -39,11 +39,13 @@ def detector_stats(path: Path, samples: int):
         )
         area = largest / (result["width"] * result["height"])
         large += int(area >= 0.60)
+        near_full += int(area >= 0.90)
         almost_full += int(area >= 0.95)
     return {
         "boxes": boxes,
         "empty_samples": empty,
         "samples_area_ge_60pct": large,
+        "samples_area_ge_90pct": near_full,
         "samples_area_ge_95pct": almost_full,
     }
 
