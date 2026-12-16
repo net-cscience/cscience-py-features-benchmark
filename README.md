@@ -88,6 +88,33 @@ This explicitly requests four new YOLOE passes. It requires the `yoloe` extra, F
 
 Leave `MODEL = None` to use the saved model path. If the standard `yoloe-26x-seg.pt` is missing, the study checks the Ultralytics weights directory and downloads the pinned model into the workspace if needed. To use an existing copy elsewhere, set `MODEL = Path(r"D:\models\yoloe-26x-seg.pt")` in PyCharm or pass `--model "D:\models\yoloe-26x-seg.pt"`. Relative paths resolve inside the workspace. The SHA-256 must match the original plan. Rerun the same study to resume. Replaying completed blends with their caches requires no weights.
 
+### Compare contextual prompts with matched crops on LHE and MVK
+
+The `context` variant sends YOLOE a complete reference frame with the object's pixel box. The `matched-crop` variant sends only the pixels inside the same box. Both use the same objects, labels, text archive, gallery and placement trials. The original `visual` set remains available as a separate baseline.
+
+1. Sync the updated connector with `uv sync --locked --extra yoloe --extra notebook`. Keep your existing `results/lhe-full-v1`, `results/mvk-full-v1`, text caches and source videos in place.
+2. Run [examples/prepare_context_prompts.py](examples/prepare_context_prompts.py) in PyCharm. This reads the saved text and supplied detections, checks the selected videos and decodes only the reference frames with FFmpeg. Use `--plan-only` to generate the selections without videos. Preparation needs no GPU.
+3. Open each printed `review.html` locally. Check the proposed labels, especially open jaws and printed shafts. Drag on a frame to redraw a box or uncheck **Keep** to exclude a poor example. Keep at least one example per label. To apply edits, download the selection, replace `prompts/<experiment>/selection.json` in the workspace and rerun preparation. Leave the generated subfolders unchanged.
+4. Run [examples/run_parameter_study.py](examples/run_parameter_study.py) with the following PyCharm defaults or CLI arguments.
+
+```python
+DATASETS = ("lhe", "mvk")
+VARIANTS = ("text",)
+PROMPT_SOURCES = ("matched-crop", "context")
+VISUAL_PERCENT = (25, 100)
+```
+
+```powershell
+uv run --no-sync python examples/prepare_context_prompts.py
+uv run --no-sync python examples/run_parameter_study.py --variants text --prompt-sources matched-crop context --visual-percent 25 100
+```
+
+This schedules four fresh passes per dataset. Start with `--visual-percent 25` for two passes per dataset. Compare equal percentages in `studies/comparison-*.csv` using held-out Hit@5, MRR and `eligible_targets`. The `near_full_frame_rate` column gives the fraction of all sampled frames with any raw detection covering at least 90% of the frame, before scoring penalties. Check `coverage.csv` for missing labels. The original gallery still includes the reference videos as distractors.
+
+**Selection rules.** The first preparation takes up to three highest-scoring proposals per class from distinct videos, excluding every query video's SHA-256, including aliases. It rounds boxes outwards, requires at least 12 pixels per side and at most 40% frame area. Detector scores are selection heuristics. Review each class before interpreting results. Use `--proposals text` or `--examples-per-class 5` to change the initial selection. Existing selections are preserved. Rename the editable file before requesting new proposals.
+
+**Reproducibility.** Both manifests, PNGs, source references, review page and selection snapshot live in `prompts/<experiment>/<selection hash>/`. A changed selection gets its own folder, caches and inference groups. Prepared caches use `use-embedding-if-exists`. Completed runs can be replayed without weights or videos. Keep the prompt folders private alongside the dataset workspace.
+
 ## Visual walkthrough
 
 Open [Search by placing objects](notebooks/01_yoloe_canvas.ipynb) for a rendered example. To move and stretch the pins, run this command from the repository root with Python 3.13 and select **Run All** in JupyterLab.
@@ -182,7 +209,7 @@ Create the candidate config locally. Both comparisons check for identical manife
 | `predictions.jsonl` | Full first-pass results in manifest order, including empty detections |
 | `batches.csv` | Batch size, first sample ID, decode time and connector time per measured pass |
 | `summary.json` | Effective config, model, device, versions, manifest checksum, available YOLOE file checksums, timings and detection counts |
-| Report CSV | Per-run timings and counts of frames with a box covering at least 60% or 95% of the image for YOLOE |
+| Report CSV | Per-run timings and counts of frames with a box covering at least 60%, 90% or 95% of the image for YOLOE |
 
 Throughput divides measured inputs by connector-call time. CUDA calls synchronize at the measurement boundaries. Initialization, first-batch warm-up calls, decoding and output serialization are excluded. The p50 and p95 use nearest-rank batch durations, including partial batches. A large box is a diagnostic signal. A close-up or an extended scene can legitimately fill the frame.
 

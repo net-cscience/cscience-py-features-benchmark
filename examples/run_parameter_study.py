@@ -16,6 +16,7 @@ DATASETS = ("lhe", "mvk")
 VARIANTS = ("supplied", "text")
 # Optional fresh inference. (25, 50, 75, 100) adds four runs from an image-only cache.
 VISUAL_PERCENT = ()
+PROMPT_SOURCES = ("visual",)  # Use ("matched-crop", "context") after prepare_context_prompts.py.
 MODEL = None  # Use the saved model, or set Path(r"D:\models\yoloe-26x-seg.pt") for a local copy.
 MODE = "full"
 RUN_NAME = "v1"
@@ -58,6 +59,13 @@ def parse_args(argv):
         default=VISUAL_PERCENT,
         help="Opt in to new inference for each image share in (0,100]. The text run is 0%%.",
     )
+    p.add_argument(
+        "--prompt-sources",
+        nargs="+",
+        choices=("visual", "matched-crop", "context"),
+        default=PROMPT_SOURCES,
+        help="Visual template sets to run at each requested percentage",
+    )
     p.add_argument("--mode", choices=("full", "smoke"), default=MODE, help="Saved dataset mode")
     p.add_argument("--run-name", dest="name", default=RUN_NAME, help="Saved experiment name")
     p.add_argument("--workers", type=int, default=WORKERS, help="Concurrent queries")
@@ -79,6 +87,8 @@ def parse_args(argv):
         p.error("Use simple dataset, variant and run names")
     if not all(0 < x <= 100 for x in args.visual_percent):
         p.error("Use visual percentages in (0, 100]")
+    if set(args.prompt_sources) != {"visual"} and not args.visual_percent:
+        p.error("Set --visual-percent to run the requested prompt sources")
     if args.trials < 1 or args.workers < 1 or args.seed < 0:
         p.error("Use at least one trial and worker, and a non-negative seed")
     if (
@@ -95,6 +105,7 @@ def parse_args(argv):
         "datasets",
         "variants",
         "visual_percent",
+        "prompt_sources",
         "sigmas",
         "powers",
         "thresholds",
@@ -109,14 +120,19 @@ def parse_args(argv):
 def main(argv=None):
     opts = vars(parse_args(argv))
     datasets, variants = opts.pop("datasets"), opts.pop("variants")
-    runs = [(v, None) for v in variants]
-    runs.extend((f"visual-{v}", v) for v in opts.pop("visual_percent"))
+    sources, percentages = opts.pop("prompt_sources"), opts.pop("visual_percent")
+    runs = [(v, None, "visual") for v in variants]
+    runs.extend((f"{s}-{v}", v, s) for s in sources for v in percentages)
     opts["scenarios"] = ((0.0, 0.0), *opts.pop("errors"))
     failures, completed = [], []
     for dataset in datasets:
-        for variant, percent in runs:
+        for variant, percent, source in runs:
             try:
-                completed.append(study(dataset=dataset, variant=variant, visual_percent=percent, **opts))
+                completed.append(
+                    study(
+                        dataset=dataset, variant=variant, visual_percent=percent, prompt_source=source, **opts
+                    )
+                )
             except (OSError, ValueError, KeyError, RuntimeError, subprocess.CalledProcessError) as exc:
                 failures.append(f"{dataset}/{variant}   {exc}")
                 print(f"Skipped {failures[-1]}", file=sys.stderr, flush=True)

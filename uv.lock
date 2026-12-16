@@ -366,7 +366,7 @@ wheels = [
 [[package]]
 name = "cscience-feature-api"
 version = "0.1.0"
-source = { git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-api&rev=0ba50b56a1b1f6d21486d677ebe63985552fb615#0ba50b56a1b1f6d21486d677ebe63985552fb615" }
+source = { git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-api&rev=a0c7bff5a62b983a211443bdc2e52579b341e81e#a0c7bff5a62b983a211443bdc2e52579b341e81e" }
 dependencies = [
     { name = "icontract" },
     { name = "pillow" },
@@ -376,7 +376,7 @@ dependencies = [
 [[package]]
 name = "cscience-feature-asr-whisper"
 version = "0.1.0"
-source = { git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-asr-whisper&rev=0ba50b56a1b1f6d21486d677ebe63985552fb615#0ba50b56a1b1f6d21486d677ebe63985552fb615" }
+source = { git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-asr-whisper&rev=a0c7bff5a62b983a211443bdc2e52579b341e81e#a0c7bff5a62b983a211443bdc2e52579b341e81e" }
 dependencies = [
     { name = "cscience-feature-api" },
     { name = "librosa" },
@@ -390,7 +390,7 @@ dependencies = [
 [[package]]
 name = "cscience-feature-clip"
 version = "0.1.0"
-source = { git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-clip&rev=0ba50b56a1b1f6d21486d677ebe63985552fb615#0ba50b56a1b1f6d21486d677ebe63985552fb615" }
+source = { git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-clip&rev=a0c7bff5a62b983a211443bdc2e52579b341e81e#a0c7bff5a62b983a211443bdc2e52579b341e81e" }
 dependencies = [
     { name = "cscience-feature-api" },
     { name = "numpy" },
@@ -406,7 +406,7 @@ dependencies = [
 [[package]]
 name = "cscience-feature-clip-spatial"
 version = "0.1.0"
-source = { git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-clip-spatial&rev=0ba50b56a1b1f6d21486d677ebe63985552fb615#0ba50b56a1b1f6d21486d677ebe63985552fb615" }
+source = { git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-clip-spatial&rev=a0c7bff5a62b983a211443bdc2e52579b341e81e#a0c7bff5a62b983a211443bdc2e52579b341e81e" }
 dependencies = [
     { name = "cscience-feature-api" },
     { name = "icontract" },
@@ -424,7 +424,7 @@ dependencies = [
 [[package]]
 name = "cscience-feature-nsfw-image"
 version = "0.1.0"
-source = { git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-nsfw-image&rev=0ba50b56a1b1f6d21486d677ebe63985552fb615#0ba50b56a1b1f6d21486d677ebe63985552fb615" }
+source = { git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-nsfw-image&rev=a0c7bff5a62b983a211443bdc2e52579b341e81e#a0c7bff5a62b983a211443bdc2e52579b341e81e" }
 dependencies = [
     { name = "cscience-feature-api" },
     { name = "pillow" },
@@ -438,7 +438,7 @@ dependencies = [
 [[package]]
 name = "cscience-feature-ocr-tesseract"
 version = "0.1.0"
-source = { git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-ocr-tesseract&rev=0ba50b56a1b1f6d21486d677ebe63985552fb615#0ba50b56a1b1f6d21486d677ebe63985552fb615" }
+source = { git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-ocr-tesseract&rev=a0c7bff5a62b983a211443bdc2e52579b341e81e#a0c7bff5a62b983a211443bdc2e52579b341e81e" }
 dependencies = [
     { name = "cscience-feature-api" },
     { name = "pillow" },
@@ -448,7 +448,7 @@ dependencies = [
 [[package]]
 name = "cscience-feature-yoloe"
 version = "0.1.0"
-source = { git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-yoloe&rev=0ba50b56a1b1f6d21486d677ebe63985552fb615#0ba50b56a1b1f6d21486d677ebe63985552fb615" }
+source = { git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-yoloe&rev=a0c7bff5a62b983a211443bdc2e52579b341e81e#a0c7bff5a62b983a211443bdc2e52579b341e81e" }
 dependencies = [
     { name = "clip" },
     { name = "cscience-feature-api" },
@@ -552,13 +552,13 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "cscience-feature-api", marker = "extra == 'core'", git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-api&rev=0ba50b56a1b1f6d21486d677ebe63985552fb615" },
-    { name = "cscience-feature-asr-whisper", marker = "extra == 'asr-whisper'", git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-asr-whisper&rev=0ba50b56a1b1f6d21486d677ebe63985552fb615" },
-    { name = "cscience-feature-clip", marker = "extra == 'clip'", git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-clip&rev=0ba50b56a1b1f6d21486d677ebe63985552fb615" },
-    { name = "cscience-feature-clip-spatial", marker = "extra == 'clip-spatial'", git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-clip-spatial&rev=0ba50b56a1b1f6d21486d677ebe63985552fb615" },
-    { name = "cscience-feature-nsfw-image", marker = "extra == 'nsfw-image'", git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-nsfw-image&rev=0ba50b56a1b1f6d21486d677ebe63985552fb615" },
-    { name = "cscience-feature-ocr-tesseract", marker = "extra == 'ocr-tesseract'", git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-ocr-tesseract&rev=0ba50b56a1b1f6d21486d677ebe63985552fb615" },
-    { name = "cscience-feature-yoloe", marker = "extra == 'yoloe'", git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-yoloe&rev=0ba50b56a1b1f6d21486d677ebe63985552fb615" },
+    { name = "cscience-feature-api", marker = "extra == 'core'", git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-api&rev=a0c7bff5a62b983a211443bdc2e52579b341e81e" },
+    { name = "cscience-feature-asr-whisper", marker = "extra == 'asr-whisper'", git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-asr-whisper&rev=a0c7bff5a62b983a211443bdc2e52579b341e81e" },
+    { name = "cscience-feature-clip", marker = "extra == 'clip'", git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-clip&rev=a0c7bff5a62b983a211443bdc2e52579b341e81e" },
+    { name = "cscience-feature-clip-spatial", marker = "extra == 'clip-spatial'", git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-clip-spatial&rev=a0c7bff5a62b983a211443bdc2e52579b341e81e" },
+    { name = "cscience-feature-nsfw-image", marker = "extra == 'nsfw-image'", git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-nsfw-image&rev=a0c7bff5a62b983a211443bdc2e52579b341e81e" },
+    { name = "cscience-feature-ocr-tesseract", marker = "extra == 'ocr-tesseract'", git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-ocr-tesseract&rev=a0c7bff5a62b983a211443bdc2e52579b341e81e" },
+    { name = "cscience-feature-yoloe", marker = "extra == 'yoloe'", git = "https://github.com/net-cscience/cscience-py-features-core.git?subdirectory=packages%2Fcscience-feature-yoloe&rev=a0c7bff5a62b983a211443bdc2e52579b341e81e" },
     { name = "cscience-py-features-benchmark", extras = ["core"], marker = "extra == 'asr-whisper'" },
     { name = "cscience-py-features-benchmark", extras = ["core"], marker = "extra == 'clip'" },
     { name = "cscience-py-features-benchmark", extras = ["core"], marker = "extra == 'clip-spatial'" },

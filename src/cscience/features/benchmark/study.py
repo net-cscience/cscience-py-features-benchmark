@@ -13,10 +13,11 @@ import numpy as np
 from .dataset import read, save
 from .placements import grid, normalized, placements, replay
 from .ranking import validate
+from .report import detector_stats
 from .samples import sha256
 
 
-def load_inputs(experiment, dataset, variant, run=None):
+def load_inputs(experiment, dataset, variant, run=None, *, extract=normalized):
     manifest = experiment / "manifests" / f"{dataset}.jsonl"
     queries_path = experiment / f"{dataset}-queries.json"
     run = run or experiment / "runs" / f"{dataset}-{variant}"
@@ -54,7 +55,7 @@ def load_inputs(experiment, dataset, variant, run=None):
             if json.loads(ref) != pred or key in samples:
                 raise ValueError(f"Predictions differ from the manifest at {key} in {run}")
             samples[key] = pred["sha256"]
-            found = normalized(result, wanted)
+            found = extract(result, wanted)
             if found:
                 frames[key] = found
     if len(samples) != info["samples"]:
@@ -238,9 +239,10 @@ def study(
     workers=1,
     visual_percent=None,
     model=None,
+    prompt_source="visual",
 ):
     experiment = workspace / "results" / f"{dataset}-{mode}-{name}"
-    run = None
+    run = experiment / "runs" / f"{dataset}-{variant}"
     if visual_percent is not None:
         from .prompt_mix import mixed_run
 
@@ -248,8 +250,11 @@ def study(
         extraction_floor = load_inputs(experiment, dataset, "text")[-1]
         if min(thresholds) < extraction_floor:
             raise ValueError("Raise the confidence thresholds to the text extraction floor")
-        run = mixed_run(workspace, experiment, dataset, visual_percent, model=model)
+        run = mixed_run(workspace, experiment, dataset, visual_percent, model=model, source=prompt_source)
     questions, sources, frames, inputs, floor = load_inputs(experiment, dataset, variant, run)
+    if visual_percent is not None and prompt_source in ("context", "matched-crop"):
+        inputs["selection"] = read(run.parents[1] / "plan.json")["mix"]["selection"]
+    near_full = detector_stats(run, len(sources))["samples_area_ge_90pct"]
     if min(thresholds) < floor:
         raise ValueError(f"{variant} predictions start at {floor}. Raise the study thresholds or re-extract.")
     multiple = any(len(q["pins"]) > 1 for q in questions)
@@ -301,7 +306,9 @@ def study(
         "study": out.relative_to(workspace / "studies").as_posix(),
         "settings": len(settings),
         "samples": len(sources),
+        "prompt_selection": inputs.get("selection", ""),
         "eligible_targets": sum(row["eligible"] for row in counts),
+        "near_full_frame_rate": near_full / len(sources),
         **best,
     }
 

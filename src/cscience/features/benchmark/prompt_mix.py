@@ -41,16 +41,16 @@ def mix(text, visual, percent):
         return {"names": t["names"], "model": t["model"], "embeddings": combined}
 
 
-def visual_cache(folder, dataset, model_path, device):
-    name = f"{dataset}-visual"
+def visual_cache(folder, dataset, model_path, device, source="visual"):
+    name = f"{dataset}-{source}"
     cache = folder / f"{name}.npz"
     if cache.is_file():
         return cache
     manifest = folder / f"templates-{name}.json"
     if not manifest.is_file():
-        raise FileNotFoundError(f"Provide an image-only cache {cache} or crop manifest {manifest}")
+        raise FileNotFoundError(f"Provide an image-only cache {cache} or visual manifest {manifest}")
     prompts = read(manifest)
-    if prompts.get("text") or not prompts.get("images"):
+    if prompts.get("text") or not (prompts.get("images") or prompts.get("regions")):
         raise ValueError(f"Use only image prompts in {manifest}")
     try:
         import torch
@@ -63,7 +63,7 @@ def visual_cache(folder, dataset, model_path, device):
             "template_name": name,
             "template_folder": str(folder),
             "model_name": str(model_path()),
-            "embedding_mode": "create-new-embedding",
+            "embedding_mode": "use-embedding-if-exists",
             "image_size": 640,
         }
     )
@@ -71,7 +71,7 @@ def visual_cache(folder, dataset, model_path, device):
     return cache
 
 
-def mixed_run(workspace, experiment, dataset, percent, model=None):
+def mixed_run(workspace, experiment, dataset, percent, model=None, source="visual"):
     """Reuse the dataset worker in a separate workspace. Each blend has its own resumable groups."""
     plan = read(experiment / "plan.json")
     base = read(experiment / "runs" / f"{dataset}-text" / "summary.json")
@@ -89,12 +89,20 @@ def mixed_run(workspace, experiment, dataset, percent, model=None):
         # The inference worker changes directory. Cached replays need no model at all.
         return resolve_weights(plan, workspace=workspace, model=model).resolve()
 
-    visual = visual_cache(folder, dataset, model_path, device)
+    if source in ("matched-crop", "context"):
+        from .context_prompts import context_folder
+
+        folder = context_folder(workspace, experiment, dataset)
+    elif source != "visual":
+        raise ValueError(f"Unknown visual prompt source {source!r}")
+    visual = visual_cache(folder, dataset, model_path, device, source)
     blend = mix(text, visual, percent)
     # Keep group checkpoints separate when an endpoint, model or manifest changes.
     identity = {"plan": plan, "visual_sha256": sha256(visual), "percent": percent, "device": device}
+    if source != "visual":
+        identity.update(prompt_source=source, selection=folder.name)
     key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()[:16]
-    out = workspace / "mixes" / experiment.name / f"visual-{percent}-{key}"
+    out = workspace / "mixes" / experiment.name / f"{source}-{percent}-{key}"
     archive = out / "templates" / f"{dataset}.npz"
     archive.parent.mkdir(parents=True, exist_ok=True)
     temp = archive.with_suffix(".tmp.npz")

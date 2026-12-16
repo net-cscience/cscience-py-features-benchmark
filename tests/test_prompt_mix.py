@@ -69,6 +69,7 @@ class PromptMixTest(unittest.TestCase):
             return path
 
         def encode(config, device):
+            self.assertEqual(config["embedding_mode"], "use-embedding-if-exists")
             self.assertEqual(Path(config["model_name"]), weights)
             self.assertEqual(sha256(weights), plan["model_sha256"])
             self.visual.write_bytes(visual_data)
