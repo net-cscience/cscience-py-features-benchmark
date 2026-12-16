@@ -7,6 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from cscience.features.benchmark.cli import saved_workspace
 from cscience.features.benchmark.study import comparison, study
 
 # Edit these defaults in PyCharm. CLI arguments override individual values.
@@ -43,7 +44,12 @@ def pair(value):
 
 def parse_args(argv):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
-    p.add_argument("--workspace", type=Path, default=WORKSPACE, help="Folder containing results/")
+    p.add_argument(
+        "--workspace",
+        type=Path,
+        default=argparse.SUPPRESS,
+        help=f"Folder containing results/ (default: {WORKSPACE})",
+    )
     p.add_argument("--datasets", nargs="+", default=DATASETS, help="Saved dataset prefixes")
     p.add_argument("--variants", nargs="+", default=VARIANTS, help="Run suffixes")
     p.add_argument(
@@ -113,7 +119,7 @@ def parse_args(argv):
         "errors",
     ):
         setattr(args, key, tuple(dict.fromkeys(getattr(args, key))))
-    args.workspace = args.workspace.expanduser().resolve()
+    args.workspace = saved_workspace(p, args, PROJECT, WORKSPACE)
     return args
 
 

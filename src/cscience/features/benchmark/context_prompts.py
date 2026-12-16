@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from .dataset import read, save, write_manifest
+from .dataset import read, save, saved_plan, write_manifest
 from .samples import decode, read_manifest, sha256
 from .study import load_inputs
 
@@ -59,7 +59,7 @@ def propose(experiment, dataset, labels, variants, count):
 
 
 def _inputs(workspace, experiment, dataset):
-    plan = read(experiment / "plan.json")
+    plan = saved_plan(experiment)
     manifest = experiment / "manifests" / f"{dataset}.jsonl"
     text = workspace / "templates" / f"{dataset}-text.npz"
     if plan["dataset"] != dataset or sha256(manifest) != plan["manifest_sha256"]:

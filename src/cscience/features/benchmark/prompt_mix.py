@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .dataset import read, resolve_weights, run_worker, save
+from .dataset import read, resolve_weights, run_worker, save, saved_plan
 from .samples import sha256
 
 
@@ -73,7 +73,7 @@ def visual_cache(folder, dataset, model_path, device, source="visual"):
 
 def mixed_run(workspace, experiment, dataset, percent, model=None, source="visual"):
     """Reuse the dataset worker in a separate workspace. Each blend has its own resumable groups."""
-    plan = read(experiment / "plan.json")
+    plan = saved_plan(experiment)
     base = read(experiment / "runs" / f"{dataset}-text" / "summary.json")
     device = base["connector"]["device"]
     config = base["connector"]["configuration"]

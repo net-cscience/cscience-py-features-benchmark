@@ -18,6 +18,35 @@ def positive_int(value: str) -> int:
     return number
 
 
+def saved_workspace(parser, args, project, default):
+    """Resolve a single existing workspace for both prompt preparation and study replay."""
+    if hasattr(args, "workspace"):
+        return args.workspace.expanduser().resolve()
+    runs = project / "runs"
+    root = default.expanduser().resolve()
+    experiments = [f"{d}-{args.mode}-{args.name}" for d in args.datasets]
+    # Preserve edited PyCharm defaults, partial runs and older plan-free prediction replays.
+    if root != (runs / "spot_benchmark").resolve() or any(
+        (root / "results" / name).is_dir() for name in experiments
+    ):
+        return root
+
+    # Windows extraction can add a wrapper directory around the archived workspace.
+    folders = [runs, *runs.glob("spot_benchmark*"), *runs.glob("spot_benchmark*/spot_benchmark*")]
+    matches = {
+        folder.resolve()
+        for folder in folders
+        if all((folder / "results" / name / "plan.json").is_file() for name in experiments)
+    }
+    if len(matches) > 1:
+        choices = "\n".join(f'  --workspace "{path}"' for path in sorted(matches))
+        parser.error(f"Multiple saved workspaces match. Choose one with\n{choices}")
+    if matches:
+        root = matches.pop()
+        print(f"Using saved benchmark workspace {root}", flush=True)
+    return root
+
+
 def add_dataset_arguments(
     parser: argparse.ArgumentParser,
     project: Path,
