@@ -63,6 +63,18 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def saved_plan(experiment):
+    path = experiment / "plan.json"
+    if not path.is_file():
+        available = sorted(p.parent.name for p in experiment.parent.glob("*/plan.json"))
+        hint = f" Available runs: {', '.join(available)}." if available else ""
+        raise FileNotFoundError(
+            f"Missing saved run plan {path}.{hint} Set --workspace to the folder containing results/ "
+            "and templates/, or extract your saved benchmark there. Check --mode and --run-name."
+        )
+    return read(path)
+
+
 def save(path, data):
     """Publish only complete files."""
     tmp = path.with_suffix(path.suffix + ".tmp")

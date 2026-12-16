@@ -92,6 +92,14 @@ Leave `MODEL = None` to use the saved model path. If the standard `yoloe-26x-seg
 
 The `context` variant sends YOLOE a complete reference frame with the object's pixel box. The `matched-crop` variant sends only the pixels inside the same box. Both use the same objects, labels, text archive, gallery and placement trials. The original `visual` set remains available as a separate baseline.
 
+**Restoring saved runs.** The workspace is the folder containing both `results/` and `templates/`. These folders are local and excluded from Git. If a plan is missing, extract the saved workspace and check for `results/lhe-full-v1/plan.json` and `results/mvk-full-v1/plan.json`. Keep the corresponding manifests, queries, merged predictions, summaries and text caches together. You can verify them without decoding videos.
+
+```powershell
+uv run --no-sync python examples/prepare_context_prompts.py --workspace "runs/spot_benchmark - Copy" --plan-only
+```
+
+Use the same `--workspace` for preparation and the study, or edit `WORKSPACE` in both scripts. With the original defaults, if none of the requested experiment folders exist, both scripts look for one matching extracted workspace under `runs/`, including nested `spot_benchmark*` folders. If several copies match, choose one explicitly. The scripts keep partial default runs in place and never combine different workspaces.
+
 1. Sync the updated connector with `uv sync --locked --extra yoloe --extra notebook`. Keep your existing `results/lhe-full-v1`, `results/mvk-full-v1`, text caches and source videos in place.
 2. Run [examples/prepare_context_prompts.py](examples/prepare_context_prompts.py) in PyCharm. This reads the saved text and supplied detections, checks the selected videos and decodes only the reference frames with FFmpeg. Use `--plan-only` to generate the selections without videos. Preparation needs no GPU.
 3. Open each printed `review.html` locally. Check the proposed labels, especially open jaws and printed shafts. Drag on a frame to redraw a box or uncheck **Keep** to exclude a poor example. Keep at least one example per label. To apply edits, download the selection, replace `prompts/<experiment>/selection.json` in the workspace and rerun preparation. Leave the generated subfolders unchanged.
