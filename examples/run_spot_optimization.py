@@ -55,6 +55,13 @@ def parse(argv=None):
     parser.add_argument("--device", choices=("cpu", "cuda", "auto"), default=DEVICE)
     parser.add_argument("--preflight", action="store_true", help="Read-only resource check")
     parser.add_argument("--resume", action="store_true", default=RESUME)
+    parser.add_argument(
+        "--shared-decode",
+        type=int,
+        metavar="WORKERS",
+        help="Run the contextual CUDA screen with concurrent FFmpeg decoding in full mode",
+    )
+    parser.add_argument("--screen-only", action="store_true", help="Stop before promoting a new prompt")
     parser.add_argument("--groups", type=Path, help="Directory with reviewed <dataset>.json source maps")
     parser.add_argument("--selection", help="Select one saved prompt selection ID for a single collection")
     action = parser.add_mutually_exclusive_group()
@@ -63,13 +70,20 @@ def parse(argv=None):
         "--final", action="store_true", help="Score frozen finalists once on reviewed targets"
     )
     a = parser.parse_args(argv)
+    if a.shared_decode is not None and (
+        a.mode != "full" or a.review or a.final or not 1 <= a.shared_decode <= 32
+    ):
+        parser.error("--shared-decode requires --mode full, 1 to 32 workers and no review or final")
+    if a.screen_only and not a.shared_decode:
+        parser.error("--screen-only requires --shared-decode")
     if not all(re.fullmatch("[a-zA-Z0-9_-]+", s) for s in (*a.datasets, a.run)):
         parser.error("Use simple dataset names and run suffixes")
     if a.selection and len(a.datasets) != 1:
         parser.error("Use --selection with a single dataset")
     project = Path(os.getenv("SPOT_BENCHMARK_ROOT") or PROJECT).expanduser().resolve()
     a.workspace = find_workspace(project, a.workspace, [f"{d}-{a.run}" for d in a.datasets])
-    a.output = (a.output or a.workspace / "optimization" / f"{a.run}-{a.mode}").expanduser().resolve()
+    suffix = "screen" if a.shared_decode else a.mode
+    a.output = (a.output or a.workspace / "optimization" / f"{a.run}-{suffix}").expanduser().resolve()
     return a
 
 
@@ -176,6 +190,16 @@ def process(args, dataset, log):
         return
     if (directory / "final/plan.json").exists():
         raise ValueError("Finalists are frozen. Resume only with --final.")
+    if args.shared_decode:
+        from cscience.features.benchmark.optimization import shared_decode
+
+        if not meta or not videos or not model:
+            raise ValueError("Prepare source groups and verify the model and videos first")
+        extraction.device_for(args.device, True)
+        shared_decode.run(
+            gallery, split, videos, model, directory / "screen", args.shared_decode, not args.screen_only, log
+        )
+        return
     tables = defaultdict(list)
     notes = [
         f"Selection {selection or 'unavailable'}. "
