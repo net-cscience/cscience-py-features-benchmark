@@ -249,3 +249,16 @@ uv run --no-sync ruff format --check .
 ```
 
 Tests use synthetic data and require no model downloads. The media test skips when FFmpeg is unavailable. To add a connector, pin its package in the optional dependencies, register its input methods in `connectors.py` and test the mapping back to input positions. Keep task-specific metrics separate from inference.
+
+## SPOT multi-GPU reports
+
+Use the `main-multi-gpu` branch with matching SPOT and connector versions. The ordinary benchmark remains independent of SPOT. The optional report reads a parent summary beside its workers' JSONL files. It has no GPU or database dependency.
+
+```bash
+python3 src/cscience/features/benchmark/gpu_report.py /path/to/timings/gpu-EXAMPLE.json
+PYTHONPATH=src python3 -m unittest discover -s tests -p test_gpu_report.py
+```
+
+Use `--compare` with three or more summary paths per configuration. Use one card as the reference and the same card plus a second as the candidate. Keep fixed writer totals, sampling, inputs, profiles and batch sizes identical. Restore the same database and thumbnail snapshot between trials. The ratio uses median total wall seconds including startup. Report initialization separately by subtracting extraction time and allowing for final reconciliation.
+
+`work_s` sums provider host-call durations. `active_s` measures their union. `simultaneous_s` counts wall seconds with multiple workers in provider calls. These describe host intervals. CUDA event duration in Debug includes the elapsed stream interval around the bridge call and can include idle time. Never add child GPU batches to their enclosing feature time. Validate model outputs separately. Coverage hashes detect differing source IDs, frame counts, features and row counts only.
