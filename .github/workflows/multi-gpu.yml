@@ -1,0 +1,19 @@
+name: GPU report tests
+on:
+  push:
+    branches: [main-multi-gpu]
+    paths:
+      - src/cscience/features/benchmark/gpu_report.py
+      - tests/test_gpu_report.py
+      - .github/workflows/multi-gpu.yml
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: PYTHONPATH=src python3 -m unittest discover -s tests -p test_gpu_report.py
