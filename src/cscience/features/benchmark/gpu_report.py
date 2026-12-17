@@ -51,18 +51,27 @@ def report(path):
     seconds = (meta["drained"] - meta["begin"]) / frequency
     if meta["code"] != 0 or meta["paused"] or seconds <= 0:
         raise ValueError("Only successful uninterrupted runs can be compared")
+    workers = meta["workers"]
+    limits = meta["extractors"]
+    assigned = {worker["pid"]: worker["uuid"] for worker in workers}
+    if (len(assigned) != len(workers) or len(workers) != limits["max"]
+            or set(assigned.values()) != set(meta["uuids"])
+            or [w["slot"] for w in workers] != list(range(len(workers)))):
+        raise ValueError("Inconsistent worker allocation")
     seen, sources, features = set(), {}, {}
     spans, cuda, stage_times = defaultdict(list), defaultdict(list), defaultdict(float)
     for first, stream in journals(path, meta["group"]):
         gpu = first["gpu"]
-        if gpu in seen or gpu not in meta["uuids"]:
-            raise ValueError("Duplicate or unassigned GPU journal")
-        seen.add(gpu)
+        pid = first["pid"]
+        if pid in seen or pid not in assigned or assigned[pid] != gpu:
+            raise ValueError("Duplicate or unassigned worker journal")
+        seen.add(pid)
         last = None
         published = 0
         for event in _events(first, stream):
             if (event["groupId"] != meta["group"] or event["runId"] != first["runId"]
-                    or event["gpu"] != gpu or event["frequency"] != frequency or event["schemaId"] != meta["schema"]
+                    or event["pid"] != pid or event["gpu"] != gpu
+                    or event["frequency"] != frequency or event["schemaId"] != meta["schema"]
                     or (last and last["stage"] == "index")):
                 raise ValueError("Inconsistent run or clock")
             last = event
@@ -90,18 +99,19 @@ def report(path):
             if key in features or not meta["begin"] <= event["startTicks"] <= event["endTicks"] <= meta["drained"]:
                 raise ValueError("Duplicate or out-of-range feature interval")
             features[key] = row["frames"]
-            spans[name].append((gpu, event["startTicks"], event["endTicks"]))
+            spans[name].append((pid, event["startTicks"], event["endTicks"]))
         if (last is None or last["stage"] != "index" or last["outcome"] != "succeeded"
                 or last["counts"]["dropped"] or last["counts"]["throughput"]["publishedSources"] != published):
             raise ValueError("Incomplete or failed worker journal")
-    if len(seen) != len(meta["uuids"]) or not sources or len(sources) != meta["sources"]:
+    if len(seen) != len(workers) or not sources or len(sources) != meta["sources"]:
         raise ValueError("Missing worker journal or incomplete manifest")
     if not features or any(src not in sources or n != sources[src][0] for (src, _), n in features.items()):
         raise ValueError("Feature and publication counts disagree")
 
     all_spans = [span for group in spans.values() for span in group]
     workload = json.dumps([sorted(sources.items()), sorted(features.items())])
-    return dict(group=meta["group"], devices=sorted(seen), wall_s=meta["wall"], extraction_s=seconds,
+    return dict(group=meta["group"], devices=sorted(meta["uuids"]), wall_s=meta["wall"], extraction_s=seconds,
+                placement=[worker["uuid"] for worker in workers], extractors=limits,
                 frames_s=sum(v[0] for v in sources.values()) / seconds, sources_min=60 * len(sources) / seconds,
                 profile=meta["profile"], slots=meta["writers"], adaptive=meta["adaptive"],
                 coverage_sha256=hashlib.sha256(workload.encode()).hexdigest(),
@@ -121,18 +131,20 @@ def _events(first, stream):
 def compare(runs):
     if len({r["group"] for r in runs}) != len(runs):
         raise ValueError("Repeated group")
-    if len({(r["coverage_sha256"], r["profile"], r["slots"]) for r in runs}) != 1 or any(r["adaptive"] for r in runs):
-        raise ValueError("Compare identical manifests, profiles and fixed writer totals")
+    if (len({(r["coverage_sha256"], r["profile"], r["slots"]) for r in runs}) != 1
+            or any(r["adaptive"] or r["extractors"]["adaptive"] for r in runs)):
+        raise ValueError("Compare identical manifests and profiles with fixed extractors and equal fixed writer totals")
     times = defaultdict(list)
     for run in runs:
-        times[tuple(run["devices"])].append(run["wall_s"])
-    single = [key for key in times if len(key) == 1]
-    if len(single) != 1 or len(times) != 2 or min(map(len, times.values())) < 3:
-        raise ValueError("Supply three or more repeats of one reference card and one dual-GPU configuration")
-    dual = next(key for key in times if key != single[0])
-    if len(dual) != 2 or single[0][0] not in dual:
-        raise ValueError("The reference GPU must be one of the two measured GPUs")
-    return median(times[single[0]]) / median(times[dual])
+        times[tuple(run["placement"])].append(run["wall_s"])
+    if len(times) != 2 or min(map(len, times.values())) < 3:
+        raise ValueError("Supply three or more repeats per placement")
+    reference, candidate = sorted(times, key=len)
+    if len(reference) == 1 and len(candidate) == 2 and reference[0] in candidate:
+        return median(times[reference]) / median(times[candidate])
+    if len(reference) < len(candidate) and set(reference) == set(candidate) and candidate[:len(reference)] == reference:
+        return median(times[reference]) / median(times[candidate])
+    raise ValueError("Compare one worker against two or increase the count on the same GPU allocation")
 
 
 def main():

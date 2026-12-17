@@ -259,6 +259,8 @@ python3 src/cscience/features/benchmark/gpu_report.py /path/to/timings/gpu-EXAMP
 PYTHONPATH=src python3 -m unittest discover -s tests -p test_gpu_report.py
 ```
 
-Use `--compare` with three or more summary paths per configuration. Use one card as the reference and the same card plus a second as the candidate. Keep fixed writer totals, sampling, inputs, profiles and batch sizes identical. Restore the same database and thumbnail snapshot between trials. The ratio uses median total wall seconds including startup. Report initialization separately by subtracting extraction time and allowing for final reconciliation.
+Use `--compare` with three or more summary paths per configuration. Compare one extractor with two on the reference card or add a second card. You can also increase the fixed extractor count on the same ordered set of GPUs. Keep writer totals fixed and match sampling, inputs, profiles and batch sizes. Restore the same database and thumbnail snapshot between trials. The ratio uses median total wall seconds including startup. Report initialization separately by subtracting extraction time and allowing for final reconciliation.
+
+Each journal must match a process ID and GPU UUID in the group summary. `placement` lists the GPU for each process in slot order. Adaptive runs include the extractor bounds, preferred count and decisions. Use individual reports for these runs. `--compare` requires fixed extractor and writer counts within each configuration.
 
 `work_s` sums provider host-call durations. `active_s` measures their union. `simultaneous_s` counts wall seconds with multiple workers in provider calls. These describe host intervals. CUDA event duration in Debug includes the elapsed stream interval around the bridge call and can include idle time. Never add child GPU batches to their enclosing feature time. Validate model outputs separately. Coverage hashes detect differing source IDs, frame counts, features and row counts only.
