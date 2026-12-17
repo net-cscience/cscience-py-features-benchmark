@@ -46,3 +46,13 @@ foreach ($d in 'lhe','mvk') {
 ```
 
 The independent baseline uses text prompts and overlap scoring to avoid unverifiable reference provenance. The candidate and arithmetic runtime rule share the selected detections. The first scoring run freezes queries, source split, prediction hashes and metrics. A repeat verifies the existing report. Do not tune on test results.
+
+## Evaluate the first 20 results with plain-language pins
+
+Use `spot_hit20.py` for an isolated comparison of saved detections and queries. It reports noisy Hit@20 first, followed by Hit@1, Hit@5, MRR and misses. The earlier screen and historical fold selection retain their original metrics. Approximate board scoring uses the stored extraction floor, a 3.5% minimum size, and distinct assignments. An optional file named `groups-<set>.json` maps visible names to detector labels. Place it next to the matching SPOT template manifest. For example, `{"Tool":["tube","shaft"],"Tube":["tube"]}` supports a general search and a more specific one on the same index. Use the visible names in the query pins. Without a group file, the command matches the stored labels directly.
+
+```powershell
+& $py -P examples/spot_hit20.py --predictions "$run\predictions.jsonl" --queries "$run\queries.json" --groups "$run\groups-example.json" --output "$run\top20"
+```
+
+Set `$run` to the input directory. Each prediction line must have a unique frame ID and a YOLOE result. Supply a JSON array of queries with name, target and pins, using normalized centre coordinates and optional width and height. Missing size defaults to 0.25 on each axis. Use a fresh output directory. Compare on identical galleries and pin placements. Keep labels, ground truth and model predictions separate.
