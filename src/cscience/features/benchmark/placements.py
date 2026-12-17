@@ -137,13 +137,18 @@ def geometry(boxes, pins, rule, sigma):
     x0, y0, x1, y1, _ = boxes
     x, y, w, h = pins.T[:, :, None]
     bw, bh = x1 - x0, y1 - y0
-    if rule in ("position_size", "center"):
+    if rule in ("position_size", "center", "size_relaxed", "size_strict"):
         dist2 = ((x0 + x1) / 2 - x) ** 2 + ((y0 + y1) / 2 - y) ** 2
         location = np.exp(-dist2 / (2 * sigma**2)) * (dist2 <= 0.30**2)
         if rule == "center":
             return location
         common = np.minimum(w, bw) * np.minimum(h, bh)
-        return common / (w * h + bw * bh - common) * location
+        size = common / (w * h + bw * bh - common)
+        if rule == "size_relaxed":
+            size = np.sqrt(size)
+        elif rule == "size_strict":
+            size = size**2
+        return size * location
     if rule == "iou":
         w = h = 0.25
     left, right = np.maximum(0, x - w / 2), np.minimum(1, x + w / 2)

@@ -28,7 +28,7 @@ def _candidates(result, _wanted):
     return boxes
 
 
-def propose(experiment, dataset, labels, variants, count):
+def propose(experiment, dataset, labels, variants, count, *, allowed=None, groups=None):
     """Rank proposals per label, keeping at most one per source video and excluding all targets."""
     best = {label: {} for label in labels}
     for variant in variants:
@@ -36,8 +36,10 @@ def propose(experiment, dataset, labels, variants, count):
         excluded = {sources[q["target"]] for q in queries}
         for sample, boxes in frames.items():
             video = sources[sample]
-            if video in excluded:
+            if video in excluded or (allowed is not None and video not in allowed):
                 continue
+            if groups is not None:
+                video = groups[video]
             for label, confidence, box, size in boxes:
                 if label not in best:
                     continue

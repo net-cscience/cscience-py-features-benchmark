@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<title>Independent target review</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;background:#101821;color:#dde9f4}
+body{max-width:1040px;margin:2em auto;padding:0 1em}
+nav{display:flex;align-items:center;gap:.7em;flex-wrap:wrap}
+button,select{font:inherit;border:none;background:#29415c;color:white;padding:.6em;border-radius:6px}
+button:hover{background:#315579}
+canvas{display:block;max-height:65vh;max-width:100%;margin:1em auto;touch-action:none;cursor:crosshair}
+#save{background:#146654;margin-left:auto}
+</style>
+<h1>Independent target review</h1>
+<p>Draw one box per object. Include partially hidden objects and repeated labels when visible.
+Remove a pin to redraw it. Leave a frame empty only if it has no usable query.
+Save before closing and load the downloaded file to continue.</p>
+<nav><button id="prev">Previous</button><output></output><button id="next">Next</button>
+<select aria-label="Class"></select><label><input id="occ" type="checkbox"> Occlusion</label>
+<button id="save">Export targets.json</button></nav>
+<canvas></canvas><nav id="pins"></nav><hr>
+<label>Load saved targets <input id="load" type="file" accept=".json"></label>
+<script type="application/json" id="data">{{DATA}}</script>
+<script>
+const {queue,labels,split}=JSON.parse(document.getElementById('data').textContent);
+const get=id=>document.getElementById(id), canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
+const select=document.querySelector('select'), image=new Image();
+for(const label of labels)select.add(new Option(label,label));
+let index=0,start=null,items=queue.map((r,i)=>({name:'test-'+(i+1),target:r.id,pins:[],occluded:false}));
+function draw(temp){
+  ctx.drawImage(image,0,0);
+  get('pins').replaceChildren();
+  const pins=items[index].pins;
+  for (const [i,p] of [...pins,temp].entries()){
+    if(!p)continue;
+    ctx.strokeStyle='#58ffe3';ctx.lineWidth=3;ctx.font='bold 22px sans-serif';ctx.fillStyle='#58ffe3';
+    const x=(p.x-p.width/2)*canvas.width,y=(p.y-p.height/2)*canvas.height;
+    ctx.strokeRect(x,y,p.width*canvas.width,p.height*canvas.height);ctx.fillText(i+1,x+4,y+24);
+    if(i<pins.length){
+      const button=document.createElement('button');button.textContent=(i+1)+' · '+p.label+' ×';
+      button.onclick=()=>{pins.splice(i,1);draw()};get('pins').append(button);
+    }
+  }
+}
+function show(i){
+  if(i<0||i>=queue.length)return;
+  index=i;start=null;canvas.hidden=true;
+  document.querySelector('output').textContent=(i+1)+' / '+queue.length;
+  get('occ').checked=items[i].occluded;
+  image.onload=()=>{canvas.width=image.width;canvas.height=image.height;canvas.hidden=false;draw()};
+  image.src=i+'.png';
+}
+function point(e){
+  const r=canvas.getBoundingClientRect();
+  return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height].map(f=>Math.max(0,Math.min(1,f)));
+}
+function box(e){
+  const [a,b]=start,[x,y]=point(e);
+  return {label:select.value,x:(a+x)/2,y:(b+y)/2,width:Math.abs(a-x),height:Math.abs(b-y)};
+}
+canvas.onpointerdown=e=>{if(e.isPrimary){canvas.setPointerCapture(e.pointerId);start=point(e)}};
+canvas.onpointermove=e=>{if(start)draw(box(e))};
+canvas.onpointercancel=()=>{start=null;draw()};
+canvas.onpointerup=e=>{
+  if(!start)return;
+  const pin=box(e);start=null;
+  if(pin.width*canvas.width>=2&&pin.height*canvas.height>=2)items[index].pins.push(pin);
+  draw();
+};
+get('prev').onclick=()=>show(index-1);get('next').onclick=()=>show(index+1);
+get('occ').onchange=e=>items[index].occluded=e.target.checked;
+get('save').onclick=()=>{
+  const a=document.createElement('a');a.download='targets.json';
+  const queries=items.filter(q=>q.pins.length);
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({split,queries},null,2)],{type:'application/json'}));
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+get('load').onchange=async e=>{
+  const doc=JSON.parse(await e.target.files[0].text());
+  if(doc.split!==split)return alert('Different split');
+  items=items.map(q=>doc.queries.find(r=>r.target===q.target)||{...q,pins:[],occluded:false});show(index);
+};
+show(0);
+</script></html>
