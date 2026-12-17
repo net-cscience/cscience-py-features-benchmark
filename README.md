@@ -123,6 +123,12 @@ This schedules four fresh passes per dataset. Start with `--visual-percent 25` f
 
 **Reproducibility.** Both manifests, PNGs, source references, review page and selection snapshot live in `prompts/<experiment>/<selection hash>/`. A changed selection gets its own folder, caches and inference groups. Prepared caches use `use-embedding-if-exists`. Completed runs can be replayed without weights or videos. Keep the prompt folders private alongside the dataset workspace.
 
+## SPOT object placement experiments
+
+[Run the optimization launcher](examples/SPOT_OPTIMIZATION.md) to verify frozen inputs, replay saved rank
+matrices and predictions without Torch, compare the SPOT overlap rule with position and size, and prepare a
+separate offline review queue. [Notebook 03](notebooks/03_spot_optimization.ipynb) reads the resulting CSVs.
+
 ## Visual walkthrough
 
 Open [Search by placing objects](notebooks/01_yoloe_canvas.ipynb) for a rendered example. To move and stretch the pins, run this command from the repository root with Python 3.13 and select **Run All** in JupyterLab.

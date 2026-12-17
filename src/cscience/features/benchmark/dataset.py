@@ -188,7 +188,7 @@ def merge(parts, dest, manifest, rows):
         folder.rename(dest)
 
 
-def measure(out, manifest, rows, videos, variant, config, group_size, batch_size):
+def measure(out, manifest, rows, videos, variant, config, group_size, batch_size, *, verify_groups=False):
     """Keep one loaded model per variant. An unfinished group is rerun in a fresh directory."""
     dest = out / "runs" / variant
     work = out / "groups" / variant
@@ -211,6 +211,10 @@ def measure(out, manifest, rows, videos, variant, config, group_size, batch_size
         write_manifest(batch_manifest, group)
         print(f"{variant}   group {index}/{count}   {len(group)} frames", flush=True)
         if part.exists():
+            if verify_groups:
+                receipt = read(part / "checksums.json")
+                if receipt != group_checksums(part):
+                    raise ValueError(f"Changed inference checkpoint {part}")
             info = read(part / "summary.json")
             if info["manifest_sha256"] != sha256(batch_manifest) or info["samples"] != len(group):
                 raise ValueError(f"Group {index} differs from stored data. Use a fresh --run-name.")
@@ -228,10 +232,16 @@ def measure(out, manifest, rows, videos, variant, config, group_size, batch_size
                     warmup=int(loaded is None),
                     loader=loader,
                 )
+                if verify_groups:
+                    save(group_run / "checksums.json", group_checksums(group_run))
                 group_run.rename(part)
         parts.append(part)
     merge(parts, dest, manifest, rows)
     return dest
+
+
+def group_checksums(folder):
+    return {name: sha256(folder / name) for name in ("summary.json", "batches.csv", "predictions.jsonl")}
 
 
 def worker(workspace, out, variant):
